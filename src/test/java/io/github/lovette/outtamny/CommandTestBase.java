@@ -1,5 +1,8 @@
 package io.github.lovette.outtamny;
 
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,5 +41,33 @@ public class CommandTestBase extends AppTestBase {
         newArgs.add(mnyPath.toString());
 
         return newArgs.toArray(String[]::new);
+    }
+
+    /**
+     * Lists the contents of the specified directory and optional sub-directory.
+     *
+     * @param rootOutDir the root output directory
+     * @param subDir the sub-directory within the root output directory, or null for the root
+     * @return a set of file and directory names. Directories are suffixed with a '/'.
+     * @throws IOException if an I/O error occurs
+     */
+    protected List<String> listOutContents(Path rootOutDir, @Nullable Path subDir) throws IOException {
+        List<String> dirFilesAndDirs = new ArrayList<>();
+
+        Path listDirPath = (subDir != null) ? rootOutDir.resolve(subDir) : rootOutDir;
+
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(listDirPath)) {
+            for (Path entry : stream) {
+                if (Files.isDirectory(entry)) {
+                    dirFilesAndDirs.add(entry.getFileName().toString() + "/");
+                } else if (Files.isRegularFile(entry)) {
+                    dirFilesAndDirs.add(entry.getFileName().toString());
+                }
+            }
+        }
+
+        dirFilesAndDirs.sort(null);
+
+        return dirFilesAndDirs;
     }
 }

@@ -71,6 +71,28 @@
                 // "--help",
                 "empty.mny",
             ],
+        },
+        {
+            "type": "java",
+            "name": "export",
+            "request": "launch",
+            "mainClass": "io.github.lovette.outtamny.App",
+            "projectName": "outtamny",
+            "cwd": "${workspaceFolder}/src/test/resources",
+            "args": [
+                "--password:pw",
+                "123@abc!",
+                "export",
+                // "--help",
+                // "-vv",
+                "--table",
+                "ACCT",
+                "--out",
+                "-",
+                "--format",
+                "jsonl",
+                "sunset-sample-pwd.mny",
+            ],
         }
     ]
 }

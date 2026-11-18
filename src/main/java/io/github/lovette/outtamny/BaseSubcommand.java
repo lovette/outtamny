@@ -37,6 +37,8 @@ public class BaseSubcommand extends BaseCommand {
             order = 20)
     private boolean help;
 
+    protected static final String OUT_STDOUT = "-";
+
     /**
      * Resolves the Money database password from various sources (prompt, inline, environment
      * variable, or file) or empty string if none are provided.

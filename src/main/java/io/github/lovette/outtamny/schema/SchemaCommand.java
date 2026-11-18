@@ -132,7 +132,6 @@ public class SchemaCommand extends BaseSubcommand implements Callable<Integer> {
     static final String TABLES_SQL = "tables.sql";
     static final String INDEXES_SQL = "indexes.sql";
     static final String DATA_SQL = "data.sql";
-    static final String OUT_STDOUT = "-";
 
     static class FormatOutputScheme extends LowercaseEnumCandidates<OutputScheme> {
         FormatOutputScheme() {

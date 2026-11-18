@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Base class for schema-related tests that provides common setup and utility methods. */
@@ -85,37 +86,19 @@ public class SchemaCommandTestBase extends CommandTestBase {
 
     /**
      * Lists the contents of the specified sub-directory within the temporary output directory.
-     * Directories are suffixed with a '/'.
      *
      * @param subDir the sub-directory within the temporary output directory, or null for the root
-     * @return a set of file and directory names
+     * @return a set of file and directory names. Directories are suffixed with a '/'.
      * @throws IOException if an I/O error occurs
      */
-    protected List<String> listOutContents(Path subDir) throws IOException {
-        List<String> dirFilesAndDirs = new ArrayList<>();
-
-        Path listDirPath = (subDir != null) ? tempOutDir.resolve(subDir) : tempOutDir;
-
-        try (DirectoryStream<Path> stream = Files.newDirectoryStream(listDirPath)) {
-            for (Path entry : stream) {
-                if (Files.isDirectory(entry)) {
-                    dirFilesAndDirs.add(entry.getFileName().toString() + "/");
-                } else if (Files.isRegularFile(entry)) {
-                    dirFilesAndDirs.add(entry.getFileName().toString());
-                }
-            }
-        }
-
-        dirFilesAndDirs.sort(null);
-
-        return dirFilesAndDirs;
+    protected List<String> listOutContents(@Nullable Path subDir) throws IOException {
+        return listOutContents(tempOutDir, subDir);
     }
 
     /**
-     * Lists the contents of the root of the temporary output directory. Directories are suffixed
-     * with a '/'.
+     * Lists the contents of the root of the temporary output directory.
      *
-     * @return a set of file and directory names
+     * @return a set of file and directory names. Directories are suffixed with a '/'.
      * @throws IOException if an I/O error occurs
      */
     protected List<String> listOutDirContents() throws IOException {
