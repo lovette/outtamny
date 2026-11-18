@@ -58,7 +58,7 @@ Output SQL that creates Money tables, indexes and data in SQLite.
       MNYFILE                     Money data file (.mny).
   -v, --verbose                   Increase verbose level.
   -o, --out=DIRECTORY|FILE|-      The name for combined schema file, the directory
-                                  to write , or '-' for stdout. Defaults to
+                                  to write, or '-' for stdout. Defaults to
                                   MNYFILE's name and directory.
   -p, --password                  Prompt for the password for the Money data file.
       --password:pw=PASSWORD      The password for the Money data file

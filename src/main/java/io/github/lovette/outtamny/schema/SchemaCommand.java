@@ -71,7 +71,7 @@ public class SchemaCommand extends BaseSubcommand implements Callable<Integer> {
             names = {"-o", "--out"},
             paramLabel = "DIRECTORY|FILE|-",
             description =
-                    "The name for combined schema file, the directory to write , or '-' for stdout. Defaults to MNYFILE's name and directory.",
+                    "The name for combined schema file, the directory to write, or '-' for stdout. Defaults to MNYFILE's name and directory.",
             order = 1)
     @Nullable
     private Path outDirOrFilePath;
