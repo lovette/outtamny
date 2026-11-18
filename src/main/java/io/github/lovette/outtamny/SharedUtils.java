@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.StringJoiner;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.apache.commons.io.file.PathUtils;
 
 public class SharedUtils {
     /**
@@ -89,17 +90,12 @@ public class SharedUtils {
      * @return the stem of the file name (without its extension)
      */
     public static String getPathStem(Path p) {
-        Path fileName = p.getFileName();
-
-        if (fileName != null) {
-            String fileNameStr = fileName.toString();
-            if (fileNameStr.contains(".")) {
-                fileNameStr = fileNameStr.substring(0, fileNameStr.lastIndexOf('.'));
-            }
-            return fileNameStr;
+        String base = PathUtils.getBaseName(p);
+        if (base == null) {
+            throw new IllegalArgumentException("Error: '" + p + "': Unable to determine file base name.");
         }
 
-        return "";
+        return base;
     }
 
     /**
@@ -109,16 +105,12 @@ public class SharedUtils {
      * @return the suffix (extension) or an empty string if none exists
      */
     public static String getPathSuffix(Path p) {
-        Path fileName = p.getFileName();
-
-        if (fileName != null) {
-            String fileNameStr = fileName.toString();
-            if (fileNameStr.contains(".")) {
-                return fileNameStr.substring(fileNameStr.lastIndexOf('.') + 1);
-            }
+        String suffix = PathUtils.getExtension(p);
+        if (suffix == null) {
+            throw new IllegalArgumentException("Error: '" + p + "': Unable to determine file extension.");
         }
 
-        return "";
+        return suffix;
     }
 
     /**
