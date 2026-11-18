@@ -174,6 +174,16 @@ To run the tests separately:
 mvn test
 ```
 
+### Dependencies
+
+A handful of popular tools are used to maintain code quality:
+
+- [Spotless](https://github.com/diffplug/spotless) for code formatting (Palantir style).
+- [SonarQube](https://marketplace.visualstudio.com/items?itemName=SonarSource.sonarlint-vscode) for static code analysis.
+- [SpotBugs](https://spotbugs.github.io/) for finding bugs.
+- [NullAway](https://github.com/uber/nullaway) for nullability checks.
+- [Error Prone](https://errorprone.info/) for catching common mistakes.
+
 ## License
 
 This project is distributed under the BSD 3-Clause License. See [LICENSE](LICENSE) for the full text.
