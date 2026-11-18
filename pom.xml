@@ -106,12 +106,15 @@
         <directory>src/main/resources</directory>
       </resource>
     </resources>
+
     <pluginManagement>
       <plugins>
+
         <plugin>
           <artifactId>maven-clean-plugin</artifactId>
           <version>3.5.0</version>
         </plugin>
+
         <plugin>
           <artifactId>maven-compiler-plugin</artifactId>
           <version>3.16.0</version>
@@ -146,10 +149,12 @@
             </annotationProcessorPaths>
           </configuration>
         </plugin>
+
         <plugin>
           <artifactId>maven-install-plugin</artifactId>
           <version>3.2.0</version>
         </plugin>
+
         <plugin>
           <artifactId>maven-resources-plugin</artifactId>
           <version>3.5.0</version>
@@ -157,6 +162,7 @@
             <propertiesEncoding>UTF-8</propertiesEncoding>
           </configuration>
         </plugin>
+
         <plugin>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>3.6.1</version>
@@ -173,9 +179,12 @@
             </systemPropertyVariables>
           </configuration>
         </plugin>
+
       </plugins>
     </pluginManagement>
+
     <plugins>
+
       <plugin>
         <groupId>com.diffplug.spotless</groupId>
         <artifactId>spotless-maven-plugin</artifactId>
@@ -206,6 +215,7 @@
           </execution>
         </executions>
       </plugin>
+
       <plugin>
         <groupId>com.github.spotbugs</groupId>
         <artifactId>spotbugs-maven-plugin</artifactId>
@@ -235,6 +245,7 @@
           </execution>
         </executions>
       </plugin>
+
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
@@ -273,6 +284,7 @@
           </execution>
         </executions>
       </plugin>
+
     </plugins>
   </build>
 </project>
