@@ -14,12 +14,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.ParentCommand;
@@ -119,16 +119,7 @@ public class BaseSubcommand extends BaseCommand {
         Object ret = null; // substitute for value causing the exception
 
         if (error instanceof java.time.DateTimeException && columnData != null && columnData.length == 8) {
-            // Microsoft Access stores its DateTime fields as an 8-byte double.
-            // ByteBuffer buf = ByteBuffer.wrap(columnData).order(ByteOrder.LITTLE_ENDIAN);
-            // double columnDouble = buf.getDouble();
-
-            // Deserialize the bytes into the underlying strongly-typed Object.
-            // if (column instanceof ColumnImpl) {
-            // ColumnImpl columnImpl = (ColumnImpl) column;
-            // Object decodedValue = columnImpl.read(columnData);
-            // }
-
+            // FWIW, Microsoft Access stores its DateTime fields as an 8-byte double.
             ret = java.time.LocalDateTime.of(1900, 1, 1, 0, 0);
             err = String.format("%s: using %s instead", err, ret);
         } else {
@@ -149,30 +140,30 @@ public class BaseSubcommand extends BaseCommand {
      * @throws IOException
      */
     protected List<String> getMnyTableNames(Database db, @Nullable Collection<String> filterTables) throws IOException {
-        List<String> t_names = new ArrayList<>(db.getTableNames());
-        Collections.sort(t_names);
+        List<String> tableNames = new ArrayList<>(db.getTableNames());
+        tableNames.sort(null);
 
         if (filterTables != null && !filterTables.isEmpty()) {
             // The 'tables' command wraps table names containing spaces with double quotes.
-            filterTables = filterTables.stream()
-                    .map(t -> t.startsWith("\"") && t.endsWith("\"") ? t.substring(1, t.length() - 1) : t)
-                    .collect(Collectors.toList());
+            filterTables =
+                    filterTables.stream().map(t -> StringUtils.unwrap(t, '"')).toList();
 
-            Set<String> t_namesSet = t_names.stream().map(String::toLowerCase).collect(Collectors.toSet());
+            Set<String> tableNamesLowerSet =
+                    tableNames.stream().map(String::toLowerCase).collect(Collectors.toSet());
 
             for (String table : filterTables) {
-                if (!t_namesSet.contains(table.toLowerCase())) {
+                if (!tableNamesLowerSet.contains(table.toLowerCase())) {
                     throw new UserFacingException("Error: '" + table + "': No such table.");
                 }
             }
 
-            Set<String> filterSet =
+            Set<String> filterTablesLowerSet =
                     filterTables.stream().map(String::toLowerCase).collect(Collectors.toSet());
 
-            t_names.removeIf(t_name -> !filterSet.contains(t_name.toLowerCase()));
+            tableNames.removeIf(table -> !filterTablesLowerSet.contains(table.toLowerCase()));
         }
 
-        return t_names;
+        return tableNames;
     }
 
     /**
@@ -202,23 +193,13 @@ public class BaseSubcommand extends BaseCommand {
      */
     protected String sqliteDataType(DataType t) {
         switch (t) {
-            case BOOLEAN:
-            case BYTE:
-            case INT:
-            case LONG:
-            case BIG_INT:
+            case BOOLEAN, BYTE, INT, LONG, BIG_INT:
                 return "INTEGER";
-            case FLOAT:
-            case DOUBLE:
+            case FLOAT, DOUBLE:
                 return "REAL";
-            case MONEY:
-            case NUMERIC:
+            case MONEY, NUMERIC:
                 return "NUMERIC";
-            case BINARY:
-            case OLE:
-            case BIG_BINARY:
-            case UNSUPPORTED_FIXEDLEN:
-            case UNSUPPORTED_VARLEN:
+            case BINARY, OLE, BIG_BINARY, UNSUPPORTED_FIXEDLEN, UNSUPPORTED_VARLEN:
                 return "BLOB";
             default: // TEXT, MEMO, GUID, dates, complex types
                 return "TEXT";
@@ -233,7 +214,7 @@ public class BaseSubcommand extends BaseCommand {
      * @return the new identifier
      */
     public static String sqlNameU(String name) {
-        return name.replaceAll("[^A-Za-z0-9_]", "_");
+        return name.replaceAll("\\W+", "_");
     }
 
     // Not the best way to do this but we don't have access to SQLite
