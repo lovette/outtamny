@@ -44,7 +44,7 @@
 			"commands": [
 				{
 					"match": "\\.java$|pom\\.xml$",
-					"cmd": "mvn --batch-mode --quiet spotless:apply -DspotlessFiles=.*${relativeFile}",
+					"cmd": "mvnd --batch-mode --quiet spotless:apply -DspotlessFiles=.*${relativeFile}",
 					"message": "Applying Spotless format to ${fileBasename}",
 					"showElapsed": true,
 				},
