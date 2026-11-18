@@ -3,10 +3,10 @@ package io.github.lovette.outtamny;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Map;
-import java.util.StringJoiner;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.apache.commons.io.file.PathUtils;
+import org.apache.commons.lang3.StringUtils;
 
 public class SharedUtils {
     /**
@@ -120,10 +120,6 @@ public class SharedUtils {
      * @return the joined string wrapped in parentheses
      */
     public static String joinWithParens(String[] arr) {
-        StringJoiner sj = new StringJoiner(", ", "(", ")");
-        for (String s : arr) {
-            sj.add(s);
-        }
-        return sj.toString();
+        return "(" + StringUtils.join(arr, ", ") + ")";
     }
 }

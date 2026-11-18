@@ -379,7 +379,7 @@ public class BaseSubcommand extends BaseCommand {
         if (name.equals(sqlNameU(name)) && !SQLITE_KEYWORDS.contains(name.toUpperCase())) {
             return name;
         }
-        return "\"" + name.replace("\"", "") + "\"";
+        return StringUtils.wrap(name.replace("\"", ""), '"');
     }
 
     /**
