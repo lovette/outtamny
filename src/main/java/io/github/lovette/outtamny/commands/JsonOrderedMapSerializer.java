@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny;
+package io.github.lovette.outtamny.commands;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;

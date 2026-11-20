@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny;
+package io.github.lovette.outtamny.commands;
 
 import java.io.Writer;
 import java.util.LinkedHashMap;

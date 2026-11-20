@@ -3,9 +3,9 @@ package io.github.lovette.outtamny;
 import static io.github.lovette.outtamny.SharedUtils.formatIoError;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.lovette.outtamny.export.ExportCommand;
-import io.github.lovette.outtamny.schema.SchemaCommand;
-import io.github.lovette.outtamny.tables.TablesCommand;
+import io.github.lovette.outtamny.commands.export.ExportCommand;
+import io.github.lovette.outtamny.commands.schema.SchemaCommand;
+import io.github.lovette.outtamny.commands.tables.TablesCommand;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
@@ -51,7 +51,7 @@ public class App extends BaseCommand implements Runnable {
             order = 2,
             scope = CommandLine.ScopeType.INHERIT)
     @Nullable
-    protected String mnyPasswordPrompt;
+    public String mnyPasswordPrompt;
 
     @Option(
             names = {"--password:pw"},
@@ -60,7 +60,7 @@ public class App extends BaseCommand implements Runnable {
             order = 2,
             scope = CommandLine.ScopeType.INHERIT)
     @Nullable
-    protected String mnyPasswordInline;
+    public String mnyPasswordInline;
 
     @Option(
             names = {"--password:file"},
@@ -69,7 +69,7 @@ public class App extends BaseCommand implements Runnable {
             order = 2,
             scope = CommandLine.ScopeType.INHERIT)
     @Nullable
-    protected Path mnyPasswordFile;
+    public Path mnyPasswordFile;
 
     @Option(
             names = {"--password:env"},
@@ -78,7 +78,7 @@ public class App extends BaseCommand implements Runnable {
             order = 2,
             scope = CommandLine.ScopeType.INHERIT)
     @Nullable
-    protected String mnyPasswordEnv;
+    public String mnyPasswordEnv;
 
     @Option(
             names = {"-v", "--verbose"},

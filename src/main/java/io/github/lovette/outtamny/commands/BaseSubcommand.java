@@ -1,5 +1,11 @@
-package io.github.lovette.outtamny;
+package io.github.lovette.outtamny.commands;
 
+import static io.github.lovette.outtamny.SharedUtils.getPathStem;
+import static io.github.lovette.outtamny.SharedUtils.safeFileName;
+
+import io.github.lovette.outtamny.App;
+import io.github.lovette.outtamny.BaseCommand;
+import io.github.lovette.outtamny.UserFacingException;
 import io.github.spannm.jackcess.Column;
 import io.github.spannm.jackcess.DataType;
 import io.github.spannm.jackcess.Database;
@@ -377,7 +383,7 @@ public class BaseSubcommand extends BaseCommand {
      * @return the output path for the Money file
      */
     public static Path getMnyFileOutPath(Path inFilePath, Path outDirPath, @Nullable String fileName) {
-        String safeInFileName = SharedUtils.safeFileName(SharedUtils.getPathStem(inFilePath));
+        String safeInFileName = safeFileName(getPathStem(inFilePath));
 
         outDirPath = outDirPath.resolve(safeInFileName);
         if (fileName == null) {

@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.schema;
+package io.github.lovette.outtamny.commands.schema;
 
 import java.io.BufferedWriter;
 import java.io.FilterWriter;

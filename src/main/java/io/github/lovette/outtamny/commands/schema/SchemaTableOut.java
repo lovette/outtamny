@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.schema;
+package io.github.lovette.outtamny.commands.schema;
 
 import io.github.spannm.jackcess.Column;
 import io.github.spannm.jackcess.Table;

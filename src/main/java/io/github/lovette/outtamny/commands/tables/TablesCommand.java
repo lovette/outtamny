@@ -1,7 +1,7 @@
-package io.github.lovette.outtamny.tables;
+package io.github.lovette.outtamny.commands.tables;
 
-import io.github.lovette.outtamny.BaseSubcommand;
 import io.github.lovette.outtamny.CommandUsageMixin;
+import io.github.lovette.outtamny.commands.BaseSubcommand;
 import io.github.spannm.jackcess.Database;
 import io.github.spannm.jackcess.encrypt.InvalidCredentialsException;
 import java.io.FileNotFoundException;

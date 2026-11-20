@@ -1,14 +1,14 @@
-package io.github.lovette.outtamny.schema;
+package io.github.lovette.outtamny.commands.schema;
 
 import static io.github.lovette.outtamny.SharedUtils.getPathStem;
 import static io.github.lovette.outtamny.SharedUtils.getPathSuffix;
 import static io.github.lovette.outtamny.SharedUtils.joinWithParens;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.lovette.outtamny.BaseSubcommand;
 import io.github.lovette.outtamny.CommandUsageMixin;
 import io.github.lovette.outtamny.SharedUtils.Verbosity;
 import io.github.lovette.outtamny.UserFacingException;
+import io.github.lovette.outtamny.commands.BaseSubcommand;
 import io.github.spannm.jackcess.Column;
 import io.github.spannm.jackcess.DataType;
 import io.github.spannm.jackcess.Database;
