@@ -8,6 +8,7 @@ import java.nio.file.FileSystemException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -159,5 +160,26 @@ public class SharedUtils {
                         : fse.getFile() + ": File system error.";
             default -> (e.getMessage() != null) ? e.getMessage() : e.getClass().getSimpleName();
         };
+    }
+
+    /**
+     * Creates an ordered map from the given entries. The map preserves the order
+     * of the entries and throws an exception if there are duplicate keys.
+     * Wrap returned map with 'Collections.unmodifiableMap' to make it unmodifiable.
+     *
+     * @param <K> the type of keys maintained by the map
+     * @param <V> the type of mapped values
+     * @param entries the entries to include in the map
+     * @return an ordered map containing the given entries
+     */
+    @SafeVarargs
+    public static <K, V> Map<K, V> orderedMapOf(Map.Entry<K, V>... entries) {
+        Map<K, V> map = LinkedHashMap.newLinkedHashMap(entries.length);
+        for (Map.Entry<K, V> entry : entries) {
+            if (map.put(entry.getKey(), entry.getValue()) != null) {
+                throw new IllegalArgumentException("Duplicate key: " + entry.getKey());
+            }
+        }
+        return map;
     }
 }

@@ -1,6 +1,7 @@
 package io.github.lovette.outtamny;
 
 import java.io.Writer;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,25 +38,35 @@ public interface ExportableCommand {
      * @param outputFormat The format in which to export the data.
      * @param isStdout Whether the output is directed to stdout.
      * @param out The Writer to which the data will be written.
-     * @param outputColumns The columns to include in the output, in the specified order.
+     * @param outputColumns Map of column names and headers to include in the output, in the specified order.
      * @return A SequenceWriter for writing the data.
      */
     default SequenceWriter getExportWriter(
-            OutputFormat outputFormat, boolean isStdout, Writer out, @Nullable List<String> outputColumns) {
+            OutputFormat outputFormat, boolean isStdout, Writer out, @Nullable Map<String, String> outputColumns) {
 
         ObjectWriter ow;
+        SimpleModule module = (outputColumns != null)
+                ? new SimpleModule().addSerializer(new JsonOrderedMapSerializer(outputColumns))
+                : null;
 
         switch (outputFormat) {
             case OutputFormat.CSV:
                 {
+                    CsvMapper.Builder builder = CsvMapper.builder();
+
+                    if (module != null) {
+                        // Output columns in the order defined.
+                        builder = builder.addModule(module);
+                    }
+
+                    CsvMapper mapper = builder.build();
                     CsvSchema.Builder schemaBuilder = CsvSchema.builder().setUseHeader(true);
 
                     if (outputColumns != null) {
                         // Output columns in the order defined.
-                        outputColumns.forEach(schemaBuilder::addColumn);
+                        outputColumns.values().forEach(schemaBuilder::addColumn);
                     }
 
-                    CsvMapper mapper = new CsvMapper();
                     ow = mapper.writer(schemaBuilder.build());
                 }
                 break;
@@ -63,10 +74,8 @@ public interface ExportableCommand {
                 {
                     JsonMapper.Builder builder = JsonMapper.builder();
 
-                    if (outputColumns != null) {
+                    if (module != null) {
                         // Output object properties in the order defined.
-                        SimpleModule module =
-                                new SimpleModule().addSerializer(new JsonOrderedMapSerializer(outputColumns));
                         builder.addModule(module);
                     }
 
@@ -88,5 +97,31 @@ public interface ExportableCommand {
         }
 
         return (outputFormat == OutputFormat.JSON) ? ow.writeValuesAsArray(out) : ow.writeValues(out);
+    }
+
+    /**
+     * Returns a SequenceWriter for writing data in the specified output format.
+     *
+     * @param outputFormat The format in which to export the data.
+     * @param isStdout Whether the output is directed to stdout.
+     * @param out The Writer to which the data will be written.
+     * @param outputColumns List of columns to include in the output, in the specified order.
+     * @return A SequenceWriter for writing the data.
+     */
+    default SequenceWriter getExportWriter(
+            OutputFormat outputFormat, boolean isStdout, Writer out, @Nullable List<String> outputColumns) {
+
+        Map<String, String> outputMapping;
+
+        if (outputColumns != null) {
+            outputMapping = LinkedHashMap.newLinkedHashMap(outputColumns.size());
+            for (String col : outputColumns) {
+                outputMapping.put(col, col);
+            }
+        } else {
+            outputMapping = null;
+        }
+
+        return getExportWriter(outputFormat, isStdout, out, outputMapping);
     }
 }

@@ -1,7 +1,6 @@
 package io.github.lovette.outtamny;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import tools.jackson.core.JsonGenerator;
@@ -14,11 +13,29 @@ import tools.jackson.databind.type.TypeFactory;
  * The default is to output all the keys in the Map in whatever order the Map has them.
  */
 public class JsonOrderedMapSerializer extends StdSerializer<Map<String, Object>> {
-    private final List<String> orderedKeys;
+    private final List<Map.Entry<String, String>> columnMapping;
 
-    public JsonOrderedMapSerializer(Collection<String> orderedKeys) {
+    /**
+     * Constructs a JsonOrderedMapSerializer with the specified (key -> header) column mapping.
+     * The keys in the map will be serialized in the order specified by the column mapping.
+     *
+     * @param columnMapping a map specifying the order and names of the columns to serialize
+     */
+    public JsonOrderedMapSerializer(Map<String, String> columnMapping) {
         super(TypeFactory.createDefaultInstance().constructMapType(Map.class, String.class, Object.class));
-        this.orderedKeys = List.copyOf(orderedKeys);
+        this.columnMapping = List.copyOf(columnMapping.entrySet());
+    }
+
+    /**
+     * Constructs a JsonOrderedMapSerializer with the specified list of ordered columns.
+     * The keys in the map will be serialized in the order specified by the list.
+     *
+     * @param orderedColumns a list specifying the order of the columns to serialize
+     */
+    public JsonOrderedMapSerializer(List<String> orderedColumns) {
+        super(TypeFactory.createDefaultInstance().constructMapType(Map.class, String.class, Object.class));
+        this.columnMapping =
+                orderedColumns.stream().map(col -> Map.entry(col, col)).toList();
     }
 
     @Override
@@ -26,11 +43,13 @@ public class JsonOrderedMapSerializer extends StdSerializer<Map<String, Object>>
     public void serialize(Map<String, Object> map, JsonGenerator gen, SerializationContext provider) {
         gen.writeStartObject();
 
-        for (String key : orderedKeys) {
+        for (Map.Entry<String, String> col : columnMapping) {
+            String key = col.getKey();
             if (map.containsKey(key)) {
-                gen.writePOJOProperty(key, map.get(key));
+                gen.writePOJOProperty(col.getValue(), map.get(key));
             }
         }
+
         gen.writeEndObject();
     }
 }
