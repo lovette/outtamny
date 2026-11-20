@@ -1,23 +1,17 @@
-package io.github.lovette.outtamny.ExportCommand;
+package io.github.lovette.outtamny.commands.export;
 
-import io.github.lovette.outtamny.CommandTestBase;
+import io.github.lovette.outtamny.commands.CommandTestBase;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
 public class ExportCommandTestBase extends CommandTestBase {
     // A unique, temporary path for every test run
     @TempDir
     protected Path tempOutDir;
-
-    @BeforeEach
-    void setMnyPath() {
-        mnyPath = resourcePath("sunset-sample-pwd.mny");
-    }
 
     /**
      * Executes the export command with the default temporary output directory and the specified

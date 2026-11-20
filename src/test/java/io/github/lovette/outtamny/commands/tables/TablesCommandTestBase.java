@@ -1,16 +1,11 @@
-package io.github.lovette.outtamny.TablesCommand;
+package io.github.lovette.outtamny.commands.tables;
 
-import io.github.lovette.outtamny.CommandTestBase;
+import io.github.lovette.outtamny.commands.CommandTestBase;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.junit.jupiter.api.BeforeEach;
 
 public class TablesCommandTestBase extends CommandTestBase {
-    @BeforeEach
-    void setMnyPath() {
-        mnyPath = resourcePath("sunset-sample.mny");
-    }
 
     /**
      * Returns the lines of 'stdout' as a set of table names.

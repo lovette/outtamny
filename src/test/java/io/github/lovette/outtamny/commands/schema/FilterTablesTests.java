@@ -1,20 +1,14 @@
-package io.github.lovette.outtamny.SchemaCommand;
+package io.github.lovette.outtamny.commands.schema;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 public class FilterTablesTests extends SchemaCommandTestBase {
-
-    @BeforeEach
-    void setMnyPath() {
-        mnyPath = resourcePath("sunset-sample.mny");
-    }
 
     @Test
     @DisplayName("schema --table")

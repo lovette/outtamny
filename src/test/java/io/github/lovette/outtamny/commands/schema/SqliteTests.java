@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.SchemaCommand;
+package io.github.lovette.outtamny.commands.schema;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,8 +42,7 @@ public class SqliteTests extends SchemaCommandTestBase {
     String jdbcUrl;
 
     @BeforeEach
-    void setMnyPath() {
-        mnyPath = resourcePath("sunset-sample.mny");
+    void initDbFile() {
         dbFile = tempOutDir.resolve("test.db");
         jdbcUrl = "jdbc:sqlite:" + dbFile;
     }
@@ -129,6 +128,11 @@ public class SqliteTests extends SchemaCommandTestBase {
      * @throws InterruptedException
      */
     private void executeSqliteWithFile(Path sqlFilePath) throws IOException, InterruptedException {
+        Path workingDirPath = sqlFilePath.getParent();
+        if (workingDirPath == null) {
+            throw new IllegalStateException("SQL file must have a parent directory");
+        }
+
         Process process = new ProcessBuilder(
                         "sqlite3",
                         "-bail", // abort on error
@@ -136,7 +140,7 @@ public class SqliteTests extends SchemaCommandTestBase {
                         dbFile.toString(),
                         String.format(".read '%s'", sqlFilePath))
                 .redirectErrorStream(true)
-                .directory(sqlFilePath.getParent().toFile())
+                .directory(workingDirPath.toFile())
                 .start();
 
         // Read stdout and wait for process to exit.

@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.ExportCommand;
+package io.github.lovette.outtamny.commands.export;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

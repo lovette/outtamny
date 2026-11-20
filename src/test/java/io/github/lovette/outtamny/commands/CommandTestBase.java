@@ -1,5 +1,6 @@
-package io.github.lovette.outtamny;
+package io.github.lovette.outtamny.commands;
 
+import io.github.lovette.outtamny.AppTestBase;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -8,12 +9,27 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
 
 /** Base class for command-related tests that provides common setup and utility methods. */
 public class CommandTestBase extends AppTestBase {
-    // Path to test MNYFILE. Typically initialzed in a 'BeforeEach' function.
-    @Nullable
+    // Path to test MNYFILE. Initialized in 'initMnyPath' before each test.
+    // Test classes should @Override 'getMnyPath'.
     protected Path mnyPath;
+
+    @BeforeEach
+    void initMnyPath() {
+        mnyPath = getMnyPath();
+    }
+
+    /**
+     * Returns the path to the test MNYFILE.
+     *
+     * @return Path
+     */
+    protected Path getMnyPath() {
+        return resourcePath("sunset-sample.mny");
+    }
 
     /**
      * Builds the complete array of command-line arguments for the specified command, with the

@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.ExportCommand;
+package io.github.lovette.outtamny.commands.export;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,6 +14,11 @@ import org.junit.jupiter.api.Test;
 public class ExportTests extends ExportCommandTestBase {
 
     protected String mnyPassword = "123@abc!";
+
+    @Override
+    protected Path getMnyPath() {
+        return resourcePath("sunset-sample-pwd.mny");
+    }
 
     @Test
     @DisplayName("export no such directory")

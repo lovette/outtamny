@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.SchemaCommand;
+package io.github.lovette.outtamny.commands.schema;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static uk.org.webcompere.systemstubs.SystemStubs.tapSystemOut;
@@ -8,7 +8,6 @@ import static uk.org.webcompere.systemstubs.SystemStubs.withTextFromSystemIn;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -16,9 +15,9 @@ public class WithPasswordTests extends SchemaCommandTestBase {
 
     private String mnyPassword = "123@abc!";
 
-    @BeforeEach
-    void setMnyPath() {
-        mnyPath = resourcePath("sunset-sample-pwd.mny");
+    @Override
+    protected Path getMnyPath() {
+        return resourcePath("sunset-sample-pwd.mny");
     }
 
     @Test

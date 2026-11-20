@@ -1,18 +1,12 @@
-package io.github.lovette.outtamny.SchemaCommand;
+package io.github.lovette.outtamny.commands.schema;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 public class NoPasswordTests extends SchemaCommandTestBase {
-
-    @BeforeEach
-    void setMnyPath() {
-        mnyPath = resourcePath("sunset-sample.mny");
-    }
 
     @Test
     @DisplayName("schema quiet")

@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.TablesCommand;
+package io.github.lovette.outtamny.commands.tables;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.SchemaCommand;
+package io.github.lovette.outtamny.commands.schema;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

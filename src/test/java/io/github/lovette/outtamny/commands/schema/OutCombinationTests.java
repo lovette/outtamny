@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.SchemaCommand;
+package io.github.lovette.outtamny.commands.schema;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,11 +14,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 public class OutCombinationTests extends SchemaCommandTestBase {
-
-    @BeforeEach
-    void setMnyPath() {
-        mnyPath = resourcePath("sunset-sample.mny");
-    }
 
     // Create a stream of '--schema-out' and '--data-out' combinations for each
     // 'SchemaCommand.OutputScheme' except for the combination where both are

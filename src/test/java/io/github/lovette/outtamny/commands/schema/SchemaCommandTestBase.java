@@ -1,6 +1,6 @@
-package io.github.lovette.outtamny.SchemaCommand;
+package io.github.lovette.outtamny.commands.schema;
 
-import io.github.lovette.outtamny.CommandTestBase;
+import io.github.lovette.outtamny.commands.CommandTestBase;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -114,7 +114,7 @@ public class SchemaCommandTestBase extends CommandTestBase {
      * @return a set of matching file names
      * @throws IOException if an I/O error occurs
      */
-    protected List<String> listOutDirFiles(Path subDir, String glob) throws IOException {
+    protected List<String> listOutDirFiles(@Nullable Path subDir, String glob) throws IOException {
         List<String> dirFileNames = new ArrayList<>();
         Path listDirPath = (subDir != null) ? tempOutDir.resolve(subDir) : tempOutDir;
 
@@ -138,7 +138,7 @@ public class SchemaCommandTestBase extends CommandTestBase {
      * @return a set of file names
      * @throws IOException if an I/O error occurs
      */
-    protected List<String> listOutDirFiles(Path subDir) throws IOException {
+    protected List<String> listOutDirFiles(@Nullable Path subDir) throws IOException {
         return listOutDirFiles(subDir, "*");
     }
 
