@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.commons.io.file.PathUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -78,15 +79,26 @@ public class SharedUtils {
         }
     }
 
+    private static final Pattern RE_ILLEGAL_CHARS = Pattern.compile("[\\\\/:*?\"<>|\\x00-\\x1F\\x7F]+");
+    private static final Pattern RE_WHITESPACE = Pattern.compile("\\s+");
+
     /**
-     * Returns a safe file name for the given name by replacing any characters that are not
-     * alphanumeric, underscore, dot, or hyphen with an underscore.
+     * Returns a safe file name for the given name by removing illegal characters.
      *
-     * @param name the name to convert to a safe file name
+     * @param name the name to convert
      * @return the safe file name
+     * @throws UserFacingException if the resulting safe file name is empty
      */
     public static String safeFileName(String name) {
-        return name.replaceAll("[^A-Za-z0-9_.-]", "_");
+        String safe = RE_ILLEGAL_CHARS.matcher(name).replaceAll("");
+        safe = RE_WHITESPACE.matcher(safe).replaceAll(" ").trim();
+        safe = StringUtils.stripEnd(safe, ". ");
+
+        if (safe.isEmpty()) {
+            throw new UserFacingException("Error: " + name + ": Entire file name contains illegal characters!");
+        }
+
+        return safe;
     }
 
     /**
