@@ -145,25 +145,7 @@ public class BaseSubcommand extends BaseCommand {
         List<String> tableNames = new ArrayList<>(db.getTableNames());
         tableNames.sort(null);
 
-        if (filterTables != null && !filterTables.isEmpty()) {
-            // The 'tables' command wraps table names containing spaces with double quotes.
-            filterTables =
-                    filterTables.stream().map(t -> StringUtils.unwrap(t, '"')).toList();
-
-            Set<String> tableNamesLowerSet =
-                    tableNames.stream().map(String::toLowerCase).collect(Collectors.toSet());
-
-            for (String table : filterTables) {
-                if (!tableNamesLowerSet.contains(table.toLowerCase())) {
-                    throw new UserFacingException("Error: '" + table + "': No such table.");
-                }
-            }
-
-            Set<String> filterTablesLowerSet =
-                    filterTables.stream().map(String::toLowerCase).collect(Collectors.toSet());
-
-            tableNames.removeIf(table -> !filterTablesLowerSet.contains(table.toLowerCase()));
-        }
+        validateAndFilterList(tableNames, filterTables, "No such table.");
 
         return tableNames;
     }
@@ -403,5 +385,36 @@ public class BaseSubcommand extends BaseCommand {
         }
 
         return outDirPath.resolve(fileName);
+    }
+
+    /***
+     * Removes items from a list that are not in the filter.
+     *
+     * @param items list of strings to filter.
+     * @param includeItems collection of strings to filter against.
+     * @param includeItemNotFound error message to display if a filter item is not found in the items list.
+     * @throws UserFacingException if any include item is not found in the items list.
+     */
+    public void validateAndFilterList(
+            List<String> items, @Nullable Collection<String> includeItems, String includeItemNotFound) {
+
+        if (includeItems != null && !includeItems.isEmpty()) {
+            // Accept names containing spaces wrapped with double quotes.
+            includeItems =
+                    includeItems.stream().map(t -> StringUtils.unwrap(t, '"')).toList();
+
+            Set<String> itemsLowerSet = items.stream().map(String::toLowerCase).collect(Collectors.toSet());
+
+            for (String filterItem : includeItems) {
+                if (!itemsLowerSet.contains(filterItem.toLowerCase())) {
+                    throw new UserFacingException("Error: '" + filterItem + "': " + includeItemNotFound);
+                }
+            }
+
+            Set<String> filterLowerSet =
+                    includeItems.stream().map(String::toLowerCase).collect(Collectors.toSet());
+
+            items.removeIf(e -> !filterLowerSet.contains(e.toLowerCase()));
+        }
     }
 }
