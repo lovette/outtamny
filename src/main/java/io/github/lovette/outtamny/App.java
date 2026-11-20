@@ -1,5 +1,7 @@
 package io.github.lovette.outtamny;
 
+import static io.github.lovette.outtamny.SharedUtils.formatIoError;
+
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.lovette.outtamny.schema.SchemaCommand;
 import io.github.lovette.outtamny.tables.TablesCommand;
@@ -11,6 +13,7 @@ import java.util.Properties;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Help.Ansi.Text;
 import picocli.CommandLine.IExecutionExceptionHandler;
 import picocli.CommandLine.IParameterExceptionHandler;
 import picocli.CommandLine.IVersionProvider;
@@ -167,7 +170,9 @@ public class App extends BaseCommand implements Runnable {
 
             return switch (ex) {
                 case IOException ioe -> {
-                    commandLine.getErr().println(commandLine.getColorScheme().errorText(ioe.getMessage()));
+                    // Print an error message without a stack trace
+                    Text errmsg = commandLine.getColorScheme().errorText("Error: " + formatIoError(ioe));
+                    commandLine.getErr().println(errmsg);
                     yield commandLine.getCommandSpec().exitCodeOnExecutionException();
                 }
                 case UserFacingException ufe -> {

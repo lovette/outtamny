@@ -1,5 +1,11 @@
 package io.github.lovette.outtamny;
 
+import java.io.IOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.DirectoryNotEmptyException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.FileSystemException;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Map;
@@ -121,5 +127,25 @@ public class SharedUtils {
      */
     public static String joinWithParens(String[] arr) {
         return "(" + StringUtils.join(arr, ", ") + ")";
+    }
+
+    /**
+     * Formats an IOException into a user-friendly error message.
+     *
+     * @param e the IOException to format
+     * @return a user-friendly error message describing the IOException
+     */
+    public static String formatIoError(IOException e) {
+        return switch (e) {
+            case NoSuchFileException nsf -> nsf.getFile() + ": No such file.";
+            case AccessDeniedException ad -> ad.getFile() + ": Permission denied.";
+            case FileAlreadyExistsException fae -> fae.getFile() + ": File already exists.";
+            case DirectoryNotEmptyException dne -> dne.getFile() + ": Directory is not empty.";
+            case FileSystemException fse ->
+                (fse.getReason() != null)
+                        ? fse.getFile() + ": " + fse.getReason()
+                        : fse.getFile() + ": File system error.";
+            default -> (e.getMessage() != null) ? e.getMessage() : e.getClass().getSimpleName();
+        };
     }
 }
