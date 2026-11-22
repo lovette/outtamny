@@ -20,16 +20,12 @@
 		"maven.executable.path": "/usr/local/bin/mvn",
 		"maven.terminal.favorites": [
 			{
-				"alias": "Build Package (Skip Tests)",
-				"command": "clean package -DskipTests"
-			},
-			{
 				"alias": "Build, Test, Install",
 				"command": "clean install"
 			},
 			{
-				"alias": "Spotless apply format",
-				"command": "spotless:apply"
+				"alias": "Build, Install (skip tests)",
+				"command": "clean install -DskipTests"
 			},
 			{
 				"alias": "Spotbugs check",
@@ -38,6 +34,10 @@
 			{
 				"alias": "Spotbugs GUI",
 				"command": "test-compile spotbugs:gui"
+			},
+			{
+				"alias": "Spotless apply format",
+				"command": "spotless:apply"
 			}
 		],
 		"emeraldwalk.runonsave": {
