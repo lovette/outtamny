@@ -57,7 +57,7 @@ public abstract class AppTestBase {
     protected void executeCommand(int expectedExitCode, String... args) {
         CommandLine cmd = createCommandLine();
         int exitCode = cmd.execute(args);
-        assertThat(exitCode).isEqualTo(expectedExitCode);
+        assertThat(exitCode).withFailMessage(stderr()).isEqualTo(expectedExitCode);
     }
 
     /**
