@@ -87,7 +87,7 @@ public abstract class AppTestBase {
      * @return the Path to the test resource file.
      * @throws IllegalArgumentException if the test resource file does not exist.
      */
-    protected Path resourcePath(String relativePath) {
+    protected static Path resourcePath(String relativePath) {
         Path resourcesDirPath = Path.of("src", "test", "resources").toAbsolutePath();
         Path resourcePath = resourcesDirPath.resolve(relativePath);
         if (!Files.exists(resourcePath)) {
