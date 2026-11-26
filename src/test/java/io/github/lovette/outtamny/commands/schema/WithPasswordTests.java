@@ -13,8 +13,6 @@ import org.junit.jupiter.api.Test;
 
 public class WithPasswordTests extends SchemaCommandTestBase {
 
-    private String mnyPassword = "123@abc!";
-
     @Override
     protected Path getMnyPath() {
         return resourcePath("sunset-sample-pwd.mny");
@@ -23,7 +21,7 @@ public class WithPasswordTests extends SchemaCommandTestBase {
     @Test
     @DisplayName("schema --password:pw")
     void testPasswordArgument() throws IOException {
-        executeSchemaCommand("-vv", "--password:pw", mnyPassword);
+        executeSchemaCommand("-vv");
 
         assertThat(stdout()).isNotEmpty();
         assertThat(listOutDirContents()).containsOnly("sunset-sample-pwd.sql");

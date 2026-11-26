@@ -7,8 +7,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -20,6 +23,8 @@ public class CommandTestBase extends AppTestBase {
     // Path to test MNYFILE. Initialized in 'initMnyPath' before each test.
     // Test classes should @Override 'getMnyPath'.
     protected Path mnyPath;
+
+    protected final String mnyPassword = "123@abc!";
 
     @BeforeEach
     void initMnyPath() {
@@ -48,6 +53,13 @@ public class CommandTestBase extends AppTestBase {
             throw new IllegalStateException("'mnyPath' must be set before calling 'buildCommandArgs'.");
         }
 
+        Set<String> passwordArgs = Collections.emptySet();
+
+        if (args != null) {
+            passwordArgs =
+                    Arrays.stream(args).filter(s -> s.startsWith("--password")).collect(Collectors.toUnmodifiableSet());
+        }
+
         List<String> newArgs = new ArrayList<>();
 
         // Command name goes first
@@ -55,6 +67,10 @@ public class CommandTestBase extends AppTestBase {
 
         if (args != null) {
             Collections.addAll(newArgs, args);
+        }
+
+        if ("sunset-sample-pwd.mny".equals(mnyPath.getFileName().toString()) && passwordArgs.isEmpty()) {
+            Collections.addAll(newArgs, "--password:pw", mnyPassword);
         }
 
         // MNYFILE goes last

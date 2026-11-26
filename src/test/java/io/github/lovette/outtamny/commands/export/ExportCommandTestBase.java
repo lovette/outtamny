@@ -13,6 +13,11 @@ public class ExportCommandTestBase extends CommandTestBase {
     @TempDir
     protected Path tempOutDir;
 
+    @Override
+    protected Path getMnyPath() {
+        return resourcePath("sunset-sample-pwd.mny");
+    }
+
     /**
      * Executes the export command with the default temporary output directory and the specified
      * arguments. Asserts that the exit code is zero and 'stderr' is empty.

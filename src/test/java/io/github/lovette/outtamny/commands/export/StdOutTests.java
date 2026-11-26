@@ -6,7 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-public class StdOutTests extends ExportTests {
+public class StdOutTests extends ExportCommandTestBase {
 
     @Test
     @DisplayName("schema --verbose --out -")
@@ -20,7 +20,7 @@ public class StdOutTests extends ExportTests {
     @Test
     @DisplayName("export stdout too many tables")
     void testExportStdoutTooManyTables() {
-        executeCommand(1, "export", "--password:pw", mnyPassword, "--out", "-", mnyPath.toString());
+        executeCommand(1, "export", "--out", "-", mnyPath.toString());
 
         assertThat(stdout()).isEmpty();
         assertThat(stderr()).startsWith("'--out' must be an existing directory when exporting multiple tables.");
