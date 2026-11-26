@@ -34,7 +34,7 @@ import picocli.CommandLine.UnmatchedArgumentException;
             SchemaCommand.class,
             TablesCommand.class,
         })
-public class App extends BaseCommand implements Runnable {
+public class App extends CommandBase implements Runnable {
 
     @Mixin
     @Nullable

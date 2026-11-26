@@ -6,8 +6,8 @@ import static io.github.lovette.outtamny.SharedUtils.safeFileName;
 import io.github.lovette.outtamny.CommandUsageMixin;
 import io.github.lovette.outtamny.SharedUtils.Verbosity;
 import io.github.lovette.outtamny.UserFacingException;
-import io.github.lovette.outtamny.commands.BaseSubcommand;
 import io.github.lovette.outtamny.commands.ExportableCommand;
+import io.github.lovette.outtamny.commands.SubcommandBase;
 import io.github.spannm.jackcess.Column;
 import io.github.spannm.jackcess.Database;
 import io.github.spannm.jackcess.Row;
@@ -32,7 +32,7 @@ import picocli.CommandLine.Parameters;
 import tools.jackson.databind.SequenceWriter;
 
 @Command(name = "export", description = "Export Money table data as CSV, JSON and JSONL.")
-public class ExportCommand extends BaseSubcommand implements Callable<Integer>, ExportableCommand {
+public class ExportCommand extends SubcommandBase implements Callable<Integer>, ExportableCommand {
 
     @Mixin
     @Nullable

@@ -10,7 +10,11 @@ import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Spec;
 
-public abstract class BaseCommand {
+/**
+ * Base class for all @Commands in the application that provides common utilities such as
+ * standard output/error handling and verbosity level management.
+ */
+public abstract class CommandBase {
 
     // Picocli command context injected after instantiating command class and right
     // before invoking run() or call().

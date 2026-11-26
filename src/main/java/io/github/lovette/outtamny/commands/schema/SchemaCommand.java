@@ -8,7 +8,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.lovette.outtamny.CommandUsageMixin;
 import io.github.lovette.outtamny.SharedUtils.Verbosity;
 import io.github.lovette.outtamny.UserFacingException;
-import io.github.lovette.outtamny.commands.BaseSubcommand;
+import io.github.lovette.outtamny.commands.SubcommandBase;
 import io.github.spannm.jackcess.Column;
 import io.github.spannm.jackcess.DataType;
 import io.github.spannm.jackcess.Database;
@@ -47,7 +47,7 @@ import picocli.CommandLine.Parameters;
  * into SQLite.
  */
 @Command(name = "schema", description = "Output SQL that creates Money tables, indexes and data in SQLite.")
-public class SchemaCommand extends BaseSubcommand implements Callable<Integer> {
+public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
 
     enum OutputScheme {
         COMBINED, // A single file (or stdout)

@@ -1,7 +1,7 @@
 package io.github.lovette.outtamny.commands.tables;
 
 import io.github.lovette.outtamny.CommandUsageMixin;
-import io.github.lovette.outtamny.commands.BaseSubcommand;
+import io.github.lovette.outtamny.commands.SubcommandBase;
 import io.github.spannm.jackcess.Database;
 import io.github.spannm.jackcess.encrypt.InvalidCredentialsException;
 import java.io.FileNotFoundException;
@@ -17,7 +17,7 @@ import picocli.CommandLine.ParameterException;
 import picocli.CommandLine.Parameters;
 
 @Command(name = "tables", description = "List Money database table names.")
-public class TablesCommand extends BaseSubcommand implements Callable<Integer> {
+public class TablesCommand extends SubcommandBase implements Callable<Integer> {
 
     @Mixin
     @Nullable

@@ -4,7 +4,7 @@ import static io.github.lovette.outtamny.SharedUtils.getPathStem;
 import static io.github.lovette.outtamny.SharedUtils.safeFileName;
 
 import io.github.lovette.outtamny.App;
-import io.github.lovette.outtamny.BaseCommand;
+import io.github.lovette.outtamny.CommandBase;
 import io.github.lovette.outtamny.UserFacingException;
 import io.github.spannm.jackcess.Column;
 import io.github.spannm.jackcess.DataType;
@@ -30,7 +30,11 @@ import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.ParentCommand;
 
-public class BaseSubcommand extends BaseCommand {
+/**
+ * Base class for all subcommands in the application that provides common
+ * utilities for handling Money database files and passwords.
+ */
+public class SubcommandBase extends CommandBase {
 
     @ParentCommand
     @Nullable
