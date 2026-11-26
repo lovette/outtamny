@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -13,6 +14,9 @@ import org.junit.jupiter.api.BeforeEach;
 
 /** Base class for command-related tests that provides common setup and utility methods. */
 public class CommandTestBase extends AppTestBase {
+
+    protected static final Path OUT_STDOUT = Paths.get("-");
+
     // Path to test MNYFILE. Initialized in 'initMnyPath' before each test.
     // Test classes should @Override 'getMnyPath'.
     protected Path mnyPath;

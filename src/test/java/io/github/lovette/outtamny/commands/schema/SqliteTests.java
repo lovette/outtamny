@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -23,7 +22,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 public class SqliteTests extends SchemaCommandTestBase {
 
-    private static final Path OUT_STDOUT = Paths.get("-");
     private static final String SQL_COUNT_TABLES =
             "SELECT COUNT(*) AS c FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'";
 

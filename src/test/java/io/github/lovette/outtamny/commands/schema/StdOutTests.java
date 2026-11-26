@@ -3,14 +3,10 @@ package io.github.lovette.outtamny.commands.schema;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 public class StdOutTests extends SchemaCommandTestBase {
-
-    private static final Path OUT_STDOUT = Paths.get("-");
 
     @Test
     @DisplayName("schema --verbose --out -")

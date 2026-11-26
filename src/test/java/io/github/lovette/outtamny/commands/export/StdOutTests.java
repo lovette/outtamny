@@ -2,15 +2,11 @@ package io.github.lovette.outtamny.commands.export;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 public class StdOutTests extends ExportTests {
-
-    private static final Path OUT_STDOUT = Paths.get("-");
 
     @Test
     @DisplayName("schema --verbose --out -")
