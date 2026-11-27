@@ -1,28 +1,28 @@
-package io.github.lovette.outtamny.commands.export;
+package io.github.lovette.outtamny.commands.dump;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-public class BasicTests extends ExportCommandTestBase {
+public class BasicTests extends DumpCommandTestBase {
     @Test
-    @DisplayName("export no args")
+    @DisplayName("dump no args")
     void testNoArgs() {
-        executeCommand(2, "export");
+        executeCommand(2, "dump");
         assertThat(stdout()).isEmpty();
         assertThat(stderr())
                 .startsWith("Missing required parameter: 'MNYFILE'")
-                .containsIgnoringNewLines("Usage: outtamny export");
+                .containsIgnoringNewLines("Usage: outtamny dump");
     }
 
     @Test
-    @DisplayName("export --help")
+    @DisplayName("dump --help")
     void testHelp() {
-        executeCommand("export", "--help");
+        executeCommand("dump", "--help");
         assertThat(stderr()).isEmpty();
         assertThat(stdout())
-                .startsWith("Usage: outtamny export")
+                .startsWith("Usage: outtamny dump")
                 .containsIgnoringNewLines("--password:env")
                 .containsIgnoringNewLines("--format")
                 .containsIgnoringNewLines("--table")

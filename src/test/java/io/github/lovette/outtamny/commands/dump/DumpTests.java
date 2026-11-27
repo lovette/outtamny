@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.commands.export;
+package io.github.lovette.outtamny.commands.dump;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -9,34 +9,34 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-public class ExportTests extends ExportCommandTestBase {
+public class DumpTests extends DumpCommandTestBase {
     @Test
-    @DisplayName("export no such directory")
-    void testExportNoSuchDirectory() {
+    @DisplayName("dump no such directory")
+    void testDumpNoSuchDirectory() {
         Path nosd = tempOutDir.resolve("no-such-dir");
-        executeCommand(1, "export", "--out", nosd.toString(), mnyPath.toString());
+        executeCommand(1, "dump", "--out", nosd.toString(), mnyPath.toString());
 
         assertThat(stdout()).isEmpty();
         assertThat(stderr()).startsWith("Error:").endsWith(": No such directory.");
     }
 
     @Test
-    @DisplayName("export file not allowed")
-    void testExportFileNotAllowed() {
+    @DisplayName("dump file not allowed")
+    void testDumpFileNotAllowed() {
         Path file = tempOutDir.resolve("file.csv");
-        executeCommand(1, "export", "--out", file.toString(), mnyPath.toString());
+        executeCommand(1, "dump", "--out", file.toString(), mnyPath.toString());
 
         assertThat(stdout()).isEmpty();
         assertThat(stderr()).startsWith("'--out' must be an existing directory when exporting multiple tables.");
     }
 
     @Test
-    @DisplayName("export file not allowed")
-    void testExportNoSuchFile() {
+    @DisplayName("dump file not allowed")
+    void testDumpNoSuchFile() {
         Path file = tempOutDir.resolve("/no-such-dir/file.csv");
         executeCommand(
                 1,
-                "export",
+                "dump",
                 "--password:pw",
                 mnyPassword,
                 "--out",
@@ -50,8 +50,8 @@ public class ExportTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export to file")
-    void testExportToFile() throws IOException {
+    @DisplayName("dump to file")
+    void testDumpToFile() throws IOException {
         String fileName = "file.csv";
         Path file = tempOutDir.resolve(fileName);
         executeExportCommand(file, "-vv", "--table", "ACCT");
@@ -61,8 +61,8 @@ public class ExportTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export")
-    void testExportDefaultOut() throws IOException {
+    @DisplayName("dump")
+    void testDumpDefaultOut() throws IOException {
         executeExportCommand("-vv");
 
         assertThat(stdout()).startsWith("Exporting table").containsIgnoringNewLines("ACCT.csv");
@@ -70,8 +70,8 @@ public class ExportTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export csv")
-    void testExportCsvOut() throws IOException {
+    @DisplayName("dump csv")
+    void testDumpCsvOut() throws IOException {
         executeExportCommand("-vv", "--format", "csv");
 
         assertThat(stdout()).startsWith("Exporting table").containsIgnoringNewLines("ACCT.csv");
@@ -79,8 +79,8 @@ public class ExportTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export json")
-    void testExportJsonOut() throws IOException {
+    @DisplayName("dump json")
+    void testDumpJsonOut() throws IOException {
         executeExportCommand("-vv", "--format", "json");
 
         assertThat(stdout()).startsWith("Exporting table").containsIgnoringNewLines("ACCT.json");
@@ -88,8 +88,8 @@ public class ExportTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export jsonl")
-    void testExportJsonlOut() throws IOException {
+    @DisplayName("dump jsonl")
+    void testDumpJsonlOut() throws IOException {
         executeExportCommand("-vv", "--format", "jsonl");
 
         assertThat(stdout()).startsWith("Exporting table").containsIgnoringNewLines("ACCT.jsonl");
@@ -97,8 +97,8 @@ public class ExportTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export --table ACCT")
-    void testExportTableAcct() throws IOException {
+    @DisplayName("dump --table ACCT")
+    void testDumpTableAcct() throws IOException {
         executeExportCommand("-vv", "--table", "ACCT");
 
         assertThat(stdout()).startsWith("Exporting table").containsIgnoringNewLines("ACCT.csv");
@@ -106,8 +106,8 @@ public class ExportTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export --table ACCT --table PAY")
-    void testExportTableAcctPay() throws IOException {
+    @DisplayName("dump --table ACCT --table PAY")
+    void testDumpTableAcctPay() throws IOException {
         executeExportCommand("-vv", "--table", "ACCT", "--table", "PAY");
 
         assertThat(stdout()).startsWith("Exporting table").containsIgnoringNewLines("ACCT.csv", "PAY.csv");
@@ -115,8 +115,8 @@ public class ExportTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export ACCT.csv line count")
-    void testExportTableAcctCsvLineCount() throws IOException {
+    @DisplayName("dump ACCT.csv line count")
+    void testDumpTableAcctCsvLineCount() throws IOException {
         executeExportCommand("-vv", "--format", "csv", "--table", "ACCT");
 
         Path csv = tempOutDir.resolve("ACCT.csv");
@@ -132,8 +132,8 @@ public class ExportTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export PAY.json line count")
-    void testExportTablePayJsonLineCount() throws IOException {
+    @DisplayName("dump PAY.json line count")
+    void testDumpTablePayJsonLineCount() throws IOException {
         executeExportCommand("-vv", "--format", "json", "--table", "PAY");
 
         Path json = tempOutDir.resolve("PAY.json");
@@ -150,8 +150,8 @@ public class ExportTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export ACCT.jsonl line count")
-    void testExportTableAcctJsonlLineCount() throws IOException {
+    @DisplayName("dump ACCT.jsonl line count")
+    void testDumpTableAcctJsonlLineCount() throws IOException {
         executeExportCommand("-vv", "--format", "jsonl", "--table", "ACCT");
 
         Path jsonl = tempOutDir.resolve("ACCT.jsonl");

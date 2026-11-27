@@ -3,7 +3,7 @@ package io.github.lovette.outtamny;
 import static io.github.lovette.outtamny.SharedUtils.formatIoError;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.lovette.outtamny.commands.export.ExportCommand;
+import io.github.lovette.outtamny.commands.dump.DumpCommand;
 import io.github.lovette.outtamny.commands.schema.SchemaCommand;
 import io.github.lovette.outtamny.commands.tables.TablesCommand;
 import java.io.IOException;
@@ -30,7 +30,7 @@ import picocli.CommandLine.UnmatchedArgumentException;
         versionProvider = App.PropertiesVersionProvider.class,
         description = "Gets your financial data outta a Microsoft Money data file.",
         subcommands = {
-            ExportCommand.class,
+            DumpCommand.class,
             SchemaCommand.class,
             TablesCommand.class,
         })

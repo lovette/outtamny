@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.commands.export;
+package io.github.lovette.outtamny.commands.dump;
 
 import io.github.lovette.outtamny.commands.CommandTestBase;
 import java.io.IOException;
@@ -8,7 +8,7 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.io.TempDir;
 
-public class ExportCommandTestBase extends CommandTestBase {
+public class DumpCommandTestBase extends CommandTestBase {
     // A unique, temporary path for every test run
     @TempDir
     protected Path tempOutDir;
@@ -19,7 +19,7 @@ public class ExportCommandTestBase extends CommandTestBase {
     }
 
     /**
-     * Executes the export command with the default temporary output directory and the specified
+     * Executes the dump command with the default temporary output directory and the specified
      * arguments. Asserts that the exit code is zero and 'stderr' is empty.
      *
      * @param args additional command arguments
@@ -29,7 +29,7 @@ public class ExportCommandTestBase extends CommandTestBase {
     }
 
     /**
-     * Executes the export command with the specified output file or directory and arguments. The
+     * Executes the dump command with the specified output file or directory and arguments. The
      * MNYFILE argument is automatically appended at the end of the command. Asserts that the exit
      * code is zero and 'stderr' is empty.
      *
@@ -41,7 +41,7 @@ public class ExportCommandTestBase extends CommandTestBase {
     }
 
     /**
-     * Executes the export command with the default temporary output directory and the specified
+     * Executes the dump command with the default temporary output directory and the specified
      * expected exit code and arguments. 'stdout' and 'stderr' are not checked.
      *
      * @param expectedExitCode the expected exit code of the command
@@ -52,7 +52,7 @@ public class ExportCommandTestBase extends CommandTestBase {
     }
 
     /**
-     * Executes the export command with the specified expected exit code, output file or directory,
+     * Executes the dump command with the specified expected exit code, output file or directory,
      * and arguments. 'stdout' and 'stderr' are not checked.
      *
      * @param expectedExitCode the expected exit code of the command
@@ -64,7 +64,7 @@ public class ExportCommandTestBase extends CommandTestBase {
     }
 
     /**
-     * Builds the command-line arguments for the export command, including the output directory and
+     * Builds the command-line arguments for the dump command, including the output directory and
      * the MNYFILE path.
      *
      * @param out absolute path to output file or directory or "-" for stdout
@@ -82,7 +82,7 @@ public class ExportCommandTestBase extends CommandTestBase {
             Collections.addAll(newArgs, "--out", out.toString());
         }
 
-        return super.buildCommandArgs("export", newArgs.toArray(String[]::new));
+        return super.buildCommandArgs("dump", newArgs.toArray(String[]::new));
     }
 
     /**

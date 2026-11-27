@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.commands.export;
+package io.github.lovette.outtamny.commands.dump;
 
 import static io.github.lovette.outtamny.SharedUtils.getPathSuffix;
 import static io.github.lovette.outtamny.SharedUtils.safeFileName;
@@ -31,8 +31,8 @@ import picocli.CommandLine.ParameterException;
 import picocli.CommandLine.Parameters;
 import tools.jackson.databind.SequenceWriter;
 
-@Command(name = "export", description = "Export Money table data as CSV, JSON and JSONL.")
-public class ExportCommand extends SubcommandBase implements Callable<Integer>, ExportableCommand {
+@Command(name = "dump", description = "Extract raw Money table data as CSV, JSON and JSONL.")
+public class DumpCommand extends SubcommandBase implements Callable<Integer>, ExportableCommand {
 
     @Mixin
     @Nullable

@@ -1,4 +1,4 @@
-package io.github.lovette.outtamny.commands.export;
+package io.github.lovette.outtamny.commands.dump;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -6,7 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-public class StdOutTests extends ExportCommandTestBase {
+public class StdOutTests extends DumpCommandTestBase {
 
     @Test
     @DisplayName("schema --verbose --out -")
@@ -18,17 +18,17 @@ public class StdOutTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export stdout too many tables")
-    void testExportStdoutTooManyTables() {
-        executeCommand(1, "export", "--out", "-", mnyPath.toString());
+    @DisplayName("dump stdout too many tables")
+    void testDumpStdoutTooManyTables() {
+        executeCommand(1, "dump", "--out", "-", mnyPath.toString());
 
         assertThat(stdout()).isEmpty();
         assertThat(stderr()).startsWith("'--out' must be an existing directory when exporting multiple tables.");
     }
 
     @Test
-    @DisplayName("export stdout single table CSV")
-    void testExportStdOut() {
+    @DisplayName("dump stdout single table CSV")
+    void testDumpStdOut() {
         executeExportCommand(OUT_STDOUT, "--table", "PAY", "--format", "csv");
 
         String out = stdout();
@@ -40,8 +40,8 @@ public class StdOutTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export stdout single table JSON")
-    void testExportStdOutJson() {
+    @DisplayName("dump stdout single table JSON")
+    void testDumpStdOutJson() {
         executeExportCommand(OUT_STDOUT, "--table", "ACCT", "--format", "json");
 
         String out = stdout();
@@ -55,8 +55,8 @@ public class StdOutTests extends ExportCommandTestBase {
     }
 
     @Test
-    @DisplayName("export stdout single table JSONL")
-    void testExportStdOutJsonl() {
+    @DisplayName("dump stdout single table JSONL")
+    void testDumpStdOutJsonl() {
         executeExportCommand(OUT_STDOUT, "--table", "ACCT", "--format", "jsonl");
 
         String out = stdout();
