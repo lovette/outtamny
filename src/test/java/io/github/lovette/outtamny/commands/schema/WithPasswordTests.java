@@ -93,6 +93,6 @@ public class WithPasswordTests extends SchemaCommandTestBase {
         executeSchemaCommand(1, "-vv", "--password:file", passwordFilePath.toString());
 
         assertThat(stdout()).isEmpty();
-        assertThat(stderr()).isEqualTo("Error: Invalid password for the Money data file.");
+        assertThat(stderr()).isEqualTo("[ERROR]: Invalid password for the Money data file.");
     }
 }

@@ -24,11 +24,11 @@ public class SharedUtils {
      * details.
      */
     public enum Verbosity {
-        ERROR(0),
-        WARN(1),
-        INFO(2),
-        DEBUG(3),
-        TRACE(4);
+        ERROR(0), // default
+        WARN(1), // -v
+        INFO(2), // -vv
+        DEBUG(3), // -vvv
+        TRACE(4); // -vvvv
 
         private final int verbosityLevel;
         private static final Map<Integer, Verbosity> BY_LEVEL =

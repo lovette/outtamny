@@ -16,6 +16,7 @@ import io.github.spannm.jackcess.encrypt.InvalidCredentialsException;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.Writer;
+import java.lang.invoke.MethodHandles;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,6 +25,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Callable;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Option;
@@ -74,6 +77,9 @@ public class DumpCommand extends SubcommandBase implements Callable<Integer>, Ex
     }
 
     static final List<String> DEFAULT_EXPORT_TABLES = List.of("ACCT", "CAT", "PAY", "TRN");
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
 
     /** Subcommand entry point. */
     @Override
@@ -131,7 +137,7 @@ public class DumpCommand extends SubcommandBase implements Callable<Integer>, Ex
             exportTables(db, getMnyTableNames(db, filterTables));
 
         } catch (InvalidCredentialsException _) {
-            stdErr().println("Error: Invalid password for the Money data file.");
+            logger.error("Invalid password for the Money data file.");
             return 1;
         }
 

@@ -20,6 +20,7 @@ import io.github.spannm.jackcess.impl.IndexImpl;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.StringWriter;
+import java.lang.invoke.MethodHandles;
 import java.math.RoundingMode;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -36,6 +37,8 @@ import java.util.StringJoiner;
 import java.util.concurrent.Callable;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Option;
@@ -145,6 +148,9 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
         }
     }
 
+    private static final Logger logger =
+            LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
+
     /** Subcommand entry point. */
     @Override
     public Integer call() throws IOException {
@@ -229,7 +235,7 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
             writeSchemaFiles();
 
         } catch (InvalidCredentialsException _) {
-            stdErr().println("Error: Invalid password for the Money data file.");
+            logger.error("Invalid password for the Money data file.");
             return 1;
         }
 

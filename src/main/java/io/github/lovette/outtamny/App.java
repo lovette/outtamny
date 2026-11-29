@@ -1,17 +1,30 @@
 package io.github.lovette.outtamny;
 
 import static io.github.lovette.outtamny.SharedUtils.formatIoError;
+import static org.slf4j.Logger.ROOT_LOGGER_NAME;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.LoggerContext;
+import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.OutputStreamAppender;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.lovette.outtamny.SharedUtils.Verbosity;
 import io.github.lovette.outtamny.commands.dump.DumpCommand;
 import io.github.lovette.outtamny.commands.schema.SchemaCommand;
 import io.github.lovette.outtamny.commands.tables.TablesCommand;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Properties;
+import org.apache.commons.io.output.WriterOutputStream;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.LoggerFactory;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Help.Ansi.Text;
@@ -185,6 +198,61 @@ public class App extends CommandBase implements Runnable {
             };
         });
 
+        // This method is called after the command line is parsed (so all options and positional
+        // parameters are assigned) but before the user-specified subcommand is executed.
+        cmd.setExecutionStrategy((ParseResult parseResult) -> {
+            CommandSpec spec = cmd.getCommandSpec();
+
+            // Same logic as CommandBase.getVerbosityLevel()
+            boolean[] verbosity = spec.findOption("verbose").getValue();
+
+            Level level = switch (Verbosity.fromLevel(verbosity.length)) {
+                case Verbosity.ERROR -> Level.ERROR; // default
+                case Verbosity.WARN -> Level.WARN; // -v
+                case Verbosity.INFO -> Level.INFO; // -vv
+                case Verbosity.DEBUG -> Level.DEBUG; // -vvv
+                case Verbosity.TRACE -> Level.TRACE; // -vvvv or more
+            };
+
+            directLogToWriter(cmd.getErr(), level);
+
+            return new CommandLine.RunLast().execute(parseResult);
+        });
+
         return cmd;
+    }
+
+    private static void directLogToWriter(Writer writer, Level level) {
+        LoggerContext context = (LoggerContext) LoggerFactory.getILoggerFactory();
+
+        // Format as "[ERROR|WARN|DEBUG]: message" and simply "message" for INFO.
+        PatternLayoutEncoder encoder = new PatternLayoutEncoder();
+        encoder.setContext(context);
+        encoder.setPattern("%replace([%level]: ){'^\\[INFO\\]: ', ''}%msg%n");
+        encoder.start();
+
+        OutputStream outputStream;
+        try {
+            outputStream = WriterOutputStream.builder()
+                    .setWriter(writer)
+                    .setCharset(StandardCharsets.UTF_8)
+                    .setWriteImmediately(true) // Flush after each write
+                    .get();
+        } catch (IOException e) {
+            throw new AssertionError("Wrapping a PrintWriter cannot throw IOException", e);
+        }
+
+        OutputStreamAppender<ILoggingEvent> appender = new OutputStreamAppender<>();
+        appender.setContext(context);
+        appender.setName("PICOCLI_ERR");
+        appender.setEncoder(encoder);
+        appender.setOutputStream(outputStream);
+        appender.start();
+
+        // Replace default console appender with writer
+        Logger rootLogger = context.getLogger(ROOT_LOGGER_NAME);
+        rootLogger.detachAndStopAllAppenders();
+        rootLogger.addAppender(appender);
+        rootLogger.setLevel(level);
     }
 }
