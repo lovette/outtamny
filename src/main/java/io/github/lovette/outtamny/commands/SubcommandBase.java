@@ -81,7 +81,7 @@ public class SubcommandBase extends CommandBase {
         if (app.mnyPasswordFile != null) {
             app.mnyPasswordFile = app.mnyPasswordFile.toAbsolutePath().normalize();
             if (!Files.isRegularFile(app.mnyPasswordFile)) {
-                throw new FileNotFoundException("Error: '" + app.mnyPasswordFile + "': No such file.");
+                throw new FileNotFoundException("'" + app.mnyPasswordFile + "': No such file.");
             }
 
             return Files.readString(app.mnyPasswordFile).stripTrailing();

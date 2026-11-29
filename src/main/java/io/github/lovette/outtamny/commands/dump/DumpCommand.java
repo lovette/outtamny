@@ -91,7 +91,7 @@ public class DumpCommand extends SubcommandBase implements Callable<Integer>, Ex
 
         mnyPath = mnyPath.toAbsolutePath().normalize();
         if (!Files.isRegularFile(mnyPath)) {
-            throw new FileNotFoundException("Error: '" + mnyPath + "': No such file.");
+            throw new FileNotFoundException("'" + mnyPath + "': No such file.");
         }
 
         if (filterTables == null) {

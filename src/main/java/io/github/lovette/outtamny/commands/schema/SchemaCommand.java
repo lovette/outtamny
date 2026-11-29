@@ -161,7 +161,7 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
 
         mnyPath = mnyPath.toAbsolutePath().normalize();
         if (!Files.isRegularFile(mnyPath)) {
-            throw new FileNotFoundException("Error: '" + mnyPath + "': No such file.");
+            throw new FileNotFoundException("'" + mnyPath + "': No such file.");
         }
 
         if (dataOutput == OutputScheme.COMBINED && schemaOutput != OutputScheme.COMBINED) {
@@ -223,7 +223,7 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
             }
 
             if (!Files.isDirectory(tableOutDirPath)) {
-                throw new FileNotFoundException("Error: '" + tableOutDirPath + "': No such directory.");
+                throw new FileNotFoundException("'" + tableOutDirPath + "': No such directory.");
             }
         }
 
