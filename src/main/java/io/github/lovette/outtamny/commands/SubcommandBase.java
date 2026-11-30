@@ -5,6 +5,7 @@ import static io.github.lovette.outtamny.SharedUtils.safeFileName;
 
 import io.github.lovette.outtamny.App;
 import io.github.lovette.outtamny.CommandBase;
+import io.github.lovette.outtamny.SharedUtils;
 import io.github.lovette.outtamny.UserFacingException;
 import io.github.spannm.jackcess.Column;
 import io.github.spannm.jackcess.DataType;
@@ -24,7 +25,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Option;
@@ -155,7 +155,7 @@ public class SubcommandBase extends CommandBase {
         List<String> tableNames = new ArrayList<>(db.getTableNames());
         tableNames.sort(null);
 
-        validateAndFilterList(tableNames, filterTables, "No such table.");
+        SharedUtils.validateAndFilterList(tableNames, filterTables, "No such table.");
 
         return tableNames;
     }
@@ -395,36 +395,5 @@ public class SubcommandBase extends CommandBase {
         }
 
         return outDirPath.resolve(fileName);
-    }
-
-    /***
-     * Removes items from a list that are not in the filter.
-     *
-     * @param items list of strings to filter.
-     * @param includeItems collection of strings to filter against.
-     * @param includeItemNotFound error message to display if a filter item is not found in the items list.
-     * @throws UserFacingException if any include item is not found in the items list.
-     */
-    public void validateAndFilterList(
-            List<String> items, @Nullable Collection<String> includeItems, String includeItemNotFound) {
-
-        if (includeItems != null && !includeItems.isEmpty()) {
-            // Accept names containing spaces wrapped with double quotes.
-            includeItems =
-                    includeItems.stream().map(t -> StringUtils.unwrap(t, '"')).toList();
-
-            Set<String> itemsLowerSet = items.stream().map(String::toLowerCase).collect(Collectors.toSet());
-
-            for (String filterItem : includeItems) {
-                if (!itemsLowerSet.contains(filterItem.toLowerCase())) {
-                    throw new UserFacingException("Error: '" + filterItem + "': " + includeItemNotFound);
-                }
-            }
-
-            Set<String> filterLowerSet =
-                    includeItems.stream().map(String::toLowerCase).collect(Collectors.toSet());
-
-            items.removeIf(e -> !filterLowerSet.contains(e.toLowerCase()));
-        }
     }
 }

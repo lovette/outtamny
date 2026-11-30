@@ -8,13 +8,17 @@ import java.nio.file.FileSystemException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.commons.io.file.PathUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 
 public class SharedUtils {
     /**
@@ -181,5 +185,36 @@ public class SharedUtils {
             }
         }
         return map;
+    }
+
+    /***
+     * Removes items from a list that are not in the filter.
+     *
+     * @param items list of strings to filter.
+     * @param includeItems collection of strings to filter against.
+     * @param includeItemNotFound error message to display if a filter item is not found in the items list.
+     * @throws UserFacingException if any include item is not found in the items list.
+     */
+    public static void validateAndFilterList(
+            List<String> items, @Nullable Collection<String> includeItems, String includeItemNotFound) {
+
+        if (includeItems != null && !includeItems.isEmpty()) {
+            // Accept names containing spaces wrapped with double quotes.
+            includeItems =
+                    includeItems.stream().map(t -> StringUtils.unwrap(t, '"')).toList();
+
+            Set<String> itemsLowerSet = items.stream().map(String::toLowerCase).collect(Collectors.toSet());
+
+            for (String filterItem : includeItems) {
+                if (!itemsLowerSet.contains(filterItem.toLowerCase())) {
+                    throw new UserFacingException("Error: '" + filterItem + "': " + includeItemNotFound);
+                }
+            }
+
+            Set<String> filterLowerSet =
+                    includeItems.stream().map(String::toLowerCase).collect(Collectors.toSet());
+
+            items.removeIf(e -> !filterLowerSet.contains(e.toLowerCase()));
+        }
     }
 }
