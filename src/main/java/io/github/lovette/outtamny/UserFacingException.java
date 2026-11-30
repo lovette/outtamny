@@ -14,6 +14,28 @@ public class UserFacingException extends RuntimeException {
     }
 
     /**
+     * Constructs a new UserFacingException with the specified message, cause, and a default exit code of 1.
+     *
+     * @param message the detail message
+     * @param cause the cause of the exception
+     */
+    public UserFacingException(String message, Throwable cause) {
+        this(1, message, cause);
+    }
+
+    /**
+     * Constructs a new UserFacingException with the specified exit code, message, and cause.
+     *
+     * @param exitCode the exit code to be returned
+     * @param message the detail message
+     * @param cause the cause of the exception
+     */
+    public UserFacingException(int exitCode, String message, Throwable cause) {
+        super(message, cause);
+        this.exitCode = exitCode;
+    }
+
+    /**
      * Constructs a new UserFacingException with the specified exit code and message.
      *
      * @param exitCode the exit code to be returned
