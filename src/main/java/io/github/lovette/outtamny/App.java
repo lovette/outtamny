@@ -159,24 +159,28 @@ public class App extends CommandBase implements Runnable {
         cmd.setCaseInsensitiveEnumValuesAllowed(true);
 
         cmd.setParameterExceptionHandler((ParameterException ex, String[] argsArray) -> {
-            if (!(ex instanceof UnmatchedArgumentException)) {
-                return defaultParameterHandler.handleParseException(ex, argsArray);
+            if (ex instanceof UnmatchedArgumentException uae) {
+                PrintWriter writer = cmd.getErr();
+                CommandSpec spec = cmd.getCommandSpec();
+
+                String unrecognized = uae.getUnmatched().get(0);
+
+                // Is error due to an unmatched argument like a misspelled command or standalone filename
+                // an an unrecognized --option?
+                if (unrecognized.startsWith("-")) {
+                    return defaultParameterHandler.handleParseException(ex, argsArray);
+                }
+
+                writer.println("Error: Unknown command '" + unrecognized + "'.");
+                writer.println("Possible commands are: " + cmd.getSubcommands().keySet());
+                writer.printf("Try '%s --help' for more information.%n", spec.qualifiedName());
+
+                return cmd.getExitCodeExceptionMapper() != null
+                        ? cmd.getExitCodeExceptionMapper().getExitCode(ex)
+                        : spec.exitCodeOnInvalidInput();
             }
 
-            PrintWriter writer = cmd.getErr();
-            CommandSpec spec = cmd.getCommandSpec();
-
-            // Error is due to an unmatched argument (like a standalone filename.)
-            UnmatchedArgumentException uae = (UnmatchedArgumentException) ex;
-            String unrecognized = uae.getUnmatched().get(0);
-
-            writer.println("Error: Unknown command '" + unrecognized + "'.");
-            writer.println("Possible commands are: " + cmd.getSubcommands().keySet());
-            writer.printf("Try '%s --help' for more information.%n", spec.qualifiedName());
-
-            return cmd.getExitCodeExceptionMapper() != null
-                    ? cmd.getExitCodeExceptionMapper().getExitCode(ex)
-                    : spec.exitCodeOnInvalidInput();
+            return defaultParameterHandler.handleParseException(ex, argsArray);
         });
 
         cmd.setExecutionExceptionHandler((Exception ex, CommandLine commandLine, ParseResult parseResult) -> {
