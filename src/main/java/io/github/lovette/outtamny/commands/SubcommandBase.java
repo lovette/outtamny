@@ -60,31 +60,32 @@ public class SubcommandBase extends CommandBase {
     protected String resolveMnyPassword() throws IOException {
         App app = Objects.requireNonNull(this.parent);
 
-        if (app.mnyPasswordPrompt != null) {
-            return app.mnyPasswordPrompt;
+        if (app.passwordOptions.mnyPasswordPrompt != null) {
+            return app.passwordOptions.mnyPasswordPrompt;
         }
 
-        if (app.mnyPasswordInline != null) {
-            return app.mnyPasswordInline;
+        if (app.passwordOptions.mnyPasswordInline != null) {
+            return app.passwordOptions.mnyPasswordInline;
         }
 
-        if (app.mnyPasswordEnv != null) {
-            String mnyPassword = System.getenv(app.mnyPasswordEnv);
+        if (app.passwordOptions.mnyPasswordEnv != null) {
+            String mnyPassword = System.getenv(app.passwordOptions.mnyPasswordEnv);
             if (mnyPassword == null) {
-                String errmsg = "Error: Environment variable '" + app.mnyPasswordEnv + "' is not set.";
+                String errmsg = "Error: Environment variable '" + app.passwordOptions.mnyPasswordEnv + "' is not set.";
                 throw new UserFacingException(errmsg);
             }
 
             return mnyPassword;
         }
 
-        if (app.mnyPasswordFile != null) {
-            app.mnyPasswordFile = app.mnyPasswordFile.toAbsolutePath().normalize();
-            if (!Files.isRegularFile(app.mnyPasswordFile)) {
-                throw new FileNotFoundException("'" + app.mnyPasswordFile + "': No such file.");
+        if (app.passwordOptions.mnyPasswordFile != null) {
+            app.passwordOptions.mnyPasswordFile =
+                    app.passwordOptions.mnyPasswordFile.toAbsolutePath().normalize();
+            if (!Files.isRegularFile(app.passwordOptions.mnyPasswordFile)) {
+                throw new FileNotFoundException("'" + app.passwordOptions.mnyPasswordFile + "': No such file.");
             }
 
-            return Files.readString(app.mnyPasswordFile).stripTrailing();
+            return Files.readString(app.passwordOptions.mnyPasswordFile).stripTrailing();
         }
 
         return "";
