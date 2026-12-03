@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter
+    xmlns="https://github.com"
+    xmlns:xsi="http://w3.org"
+    xsi:schemaLocation="https://github.com https://githubusercontent.com">
+
+    <!-- Suppress false positives from javac bytecode generation on switch expressions -->
+    <Match>
+        <Bug pattern="USBR_UNNECESSARY_STORE_BEFORE_RETURN" />
+    </Match>
+</FindBugsFilter>

@@ -190,7 +190,7 @@ public class SharedUtils {
     /***
      * Removes items from a list that are not in the filter.
      *
-     * @param items list of strings to filter.
+     * @param items list of strings to filter (modified in-place.)
      * @param includeItems collection of strings to filter against.
      * @param includeItemNotFound error message to display if a filter item is not found in the items list.
      * @throws UserFacingException if any include item is not found in the items list.

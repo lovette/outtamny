@@ -7,6 +7,7 @@ import io.github.lovette.outtamny.App;
 import io.github.lovette.outtamny.CommandBase;
 import io.github.lovette.outtamny.SharedUtils;
 import io.github.lovette.outtamny.UserFacingException;
+import io.github.lovette.outtamny.mnyobject.MnyFile;
 import io.github.spannm.jackcess.Column;
 import io.github.spannm.jackcess.DataType;
 import io.github.spannm.jackcess.Database;
@@ -27,6 +28,7 @@ import java.util.Objects;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
+import picocli.CommandLine;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.ParentCommand;
 
@@ -40,14 +42,54 @@ public class SubcommandBase extends CommandBase {
     @Nullable
     protected App parent; // Parent command reference
 
+    // ------------------------------------------------------------------------
+    // Options
+
+    @Option(
+            names = {"--on-invalid-state"},
+            paramLabel = "scheme",
+            description = "Control how invalid state is handled. Valid values: ${COMPLETION-CANDIDATES}.",
+            completionCandidates = FormatInvalidStateAction.class,
+            hidden = true,
+            order = 20)
+    public MnyFile.InvalidStateAction invalidStateAction = MnyFile.InvalidStateAction.FATAL;
+
     @Option(
             names = {"-h", "--help"},
             usageHelp = true,
             description = "Display this help and exit",
-            order = 20)
+            order = 30)
     private boolean help;
 
+    // ------------------------------------------------------------------------
+    // Static classes
+
+    static class FormatInvalidStateAction extends LowercaseEnumCandidates<MnyFile.InvalidStateAction> {
+        FormatInvalidStateAction() {
+            super(MnyFile.InvalidStateAction.class);
+        }
+    }
+
+    // Used to strip whitespace around an option that accepts split values (e.g., comma-separated lists)
+    //
+    // @Option(
+    //     ...
+    //     split = ",",
+    //     converter = SubcommandBase.TrimmingConverter.class)
+    static class TrimmingConverter implements CommandLine.ITypeConverter<String> {
+        @Override
+        public String convert(String value) {
+            return value.strip();
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // Static properties
+
     protected static final String OUT_STDOUT = "-";
+
+    // ------------------------------------------------------------------------
+    // Methods
 
     /**
      * Resolves the Money database password from various sources (prompt, inline, environment
@@ -396,5 +438,23 @@ public class SubcommandBase extends CommandBase {
         }
 
         return outDirPath.resolve(fileName);
+    }
+
+    /**
+     * Returns a formatted help string listing the available fields for the --field option.
+     *
+     * @param fields the collection of available fields
+     * @return a formatted help string listing the available fields
+     */
+    public static String formatFieldsAvailableHelp(Collection<String> fields) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("%nFields Available for the --field option:%n  ");
+        sb.append(String.join(", ", fields.stream().sorted().toList()) + "%n%n");
+        sb.append("  Prefix field with '+' to append the field or '-' to remove it.%n");
+        sb.append("  A field without a prefix resets the selection.%n");
+        sb.append("  Field names can be customized using the format 'field=label'.%n");
+        sb.append("  The default field set can be referenced as 'default'.%n");
+
+        return sb.toString();
     }
 }

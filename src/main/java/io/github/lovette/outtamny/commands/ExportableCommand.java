@@ -1,10 +1,17 @@
 package io.github.lovette.outtamny.commands;
 
+import io.github.lovette.outtamny.mnyobject.MnyObject;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.StreamWriteFeature;
 import tools.jackson.databind.ObjectWriter;
@@ -19,18 +26,29 @@ import tools.jackson.dataformat.csv.CsvSchema;
  */
 public interface ExportableCommand {
 
+    // ------------------------------------------------------------------------
+    // Enums
+
     enum OutputFormat {
+        PLAIN,
         CSV,
         JSON,
         JSONL
     }
 
+    // ------------------------------------------------------------------------
+    // Static properties
+
     static final Map<OutputFormat, String> EXTENSION_FOR_FORMAT = Map.of(
+            OutputFormat.PLAIN, "txt",
             OutputFormat.CSV, "csv",
             OutputFormat.JSON, "json",
             OutputFormat.JSONL, "jsonl");
 
     static final Set<String> VALID_EXTENSIONS = Set.copyOf(EXTENSION_FOR_FORMAT.values());
+
+    // ------------------------------------------------------------------------
+    // Methods
 
     /**
      * Returns a SequenceWriter for writing data in the specified output format.
@@ -50,7 +68,7 @@ public interface ExportableCommand {
                 : null;
 
         switch (outputFormat) {
-            case OutputFormat.CSV:
+            case OutputFormat.PLAIN, OutputFormat.CSV:
                 {
                     CsvMapper.Builder builder = CsvMapper.builder();
 
@@ -60,7 +78,8 @@ public interface ExportableCommand {
                     }
 
                     CsvMapper mapper = builder.build();
-                    CsvSchema.Builder schemaBuilder = CsvSchema.builder().setUseHeader(true);
+                    CsvSchema.Builder schemaBuilder =
+                            CsvSchema.builder().setUseHeader(outputFormat == OutputFormat.CSV);
 
                     if (outputColumns != null) {
                         // Output columns in the order defined.
@@ -123,5 +142,123 @@ public interface ExportableCommand {
         }
 
         return getExportWriter(outputFormat, isStdout, out, outputMapping);
+    }
+
+    /**
+     * Outputs a collection of MnyObject to the specified file using the provided columns mapping.
+     *
+     * @param outPath The path of the file to output.
+     * @param objs The collection of MnyObject to output.
+     * @param outputColumns A mapping of column names to output column names.
+     * @throws IOException If an I/O error occurs while writing the output.
+     */
+    public default void outputCollection(
+            OutputFormat outputFormat,
+            Path outPath,
+            Collection<? extends MnyObject> objs,
+            Map<String, String> outputColumns)
+            throws IOException {
+
+        outputCollection(outputFormat, outPath, objs.stream(), outputColumns);
+    }
+
+    /**
+     * Outputs a stream of MnyObject to the specified file using the provided columns mapping.
+     *
+     * @param outPath The path of the file to output.
+     * @param objs The stream of MnyObject to output.
+     * @param outputColumns A mapping of column names to output column names.
+     * @throws IOException If an I/O error occurs while writing the output.
+     */
+    public default void outputCollection(
+            OutputFormat outputFormat,
+            Path outPath,
+            Stream<? extends MnyObject> objs,
+            Map<String, String> outputColumns)
+            throws IOException {
+
+        try (Writer fileWriter = Files.newBufferedWriter(outPath)) {
+            writeObjects(outputFormat, false, objs, fileWriter, outputColumns);
+        }
+    }
+
+    /**
+     * Outputs a stream of MnyObject to the specified PrintWriter using the provided columns mapping.
+     *
+     * @param outputFormat The format in which to export the data.
+     * @param writer The PrintWriter to which the data will be written (typically stdOut()).
+     * @param objs The stream of MnyObject to output.
+     * @param outputColumns A mapping of column names to output column names.
+     * @throws IOException If an I/O error occurs while writing the output.
+     */
+    public default void outputCollection(
+            OutputFormat outputFormat,
+            PrintWriter writer,
+            Stream<? extends MnyObject> objs,
+            Map<String, String> outputColumns) {
+
+        writeObjects(outputFormat, true, objs, writer, outputColumns);
+
+        if (outputFormat == OutputFormat.JSON || outputFormat == OutputFormat.JSONL) {
+            writer.println();
+        }
+    }
+
+    /**
+     * Outputs a collection of MnyObject to the specified PrintWriter using the provided columns mapping.
+     *
+     * @param outputFormat The format in which to export the data.
+     * @param writer The PrintWriter to which the data will be written (typically stdOut()).
+     * @param objs The stream of MnyObject to output.
+     * @param outputColumns A mapping of column names to output column names.
+     * @throws IOException If an I/O error occurs while writing the output.
+     */
+    public default void outputCollection(
+            OutputFormat outputFormat,
+            PrintWriter writer,
+            Collection<? extends MnyObject> objs,
+            Map<String, String> outputColumns) {
+
+        outputCollection(outputFormat, writer, objs.stream(), outputColumns);
+    }
+
+    /**
+     * Writes a stream of MnyObject to the specified output using the provided columns mapping.
+     *
+     * @param outputFormat The format in which to export the data.
+     * @param isStdout Indicates if the output is directed to stdout.
+     * @param objs The stream of MnyObject to write.
+     * @param out The writer to which the objects will be written.
+     * @param outputColumns A mapping of column names to output column names.
+     */
+    public default void writeObjects(
+            OutputFormat outputFormat,
+            boolean isStdout,
+            Stream<? extends MnyObject> objs,
+            Writer out,
+            Map<String, String> outputColumns) {
+
+        try (SequenceWriter w = getExportWriter(outputFormat, isStdout, out, outputColumns)) {
+            objs.forEach(w::write);
+        }
+    }
+
+    /**
+     * Writes a collection of MnyObject to the specified output using the provided columns mapping.
+     *
+     * @param outputFormat The format in which to export the data.
+     * @param isStdout Indicates if the output is directed to stdout.
+     * @param objs The collection of MnyObject to write.
+     * @param out The writer to which the objects will be written.
+     * @param outputColumns A mapping of column names to output column names.
+     */
+    public default void writeObjects(
+            OutputFormat outputFormat,
+            boolean isStdout,
+            Collection<? extends MnyObject> objs,
+            Writer out,
+            Map<String, String> outputColumns) {
+
+        writeObjects(outputFormat, isStdout, objs.stream(), out, outputColumns);
     }
 }

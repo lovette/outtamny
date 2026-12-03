@@ -12,6 +12,7 @@ import ch.qos.logback.core.OutputStreamAppender;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.lovette.outtamny.SharedUtils.Verbosity;
 import io.github.lovette.outtamny.commands.dump.DumpCommand;
+import io.github.lovette.outtamny.commands.ledger.LedgerCommand;
 import io.github.lovette.outtamny.commands.schema.SchemaCommand;
 import io.github.lovette.outtamny.commands.tables.TablesCommand;
 import java.io.IOException;
@@ -49,9 +50,10 @@ import picocli.CommandLine.UnmatchedArgumentException;
         versionProvider = App.PropertiesVersionProvider.class,
         description = "Gets your financial data outta a Microsoft Money data file.",
         subcommands = {
-            DumpCommand.class,
+            LedgerCommand.class,
             SchemaCommand.class,
             TablesCommand.class,
+            DumpCommand.class,
         })
 public class App extends CommandBase implements Runnable {
 
@@ -80,7 +82,7 @@ public class App extends CommandBase implements Runnable {
                 names = {"--password:pw"},
                 paramLabel = "PASSWORD",
                 description = "The password for the Money data file (may be visible in shell history).",
-                order = 2,
+                order = 4,
                 scope = CommandLine.ScopeType.INHERIT)
         @Nullable
         public String mnyPasswordInline;
@@ -89,7 +91,7 @@ public class App extends CommandBase implements Runnable {
                 names = {"--password:file"},
                 paramLabel = "FILE",
                 description = "The file containing the password for the Money data file.",
-                order = 2,
+                order = 6,
                 scope = CommandLine.ScopeType.INHERIT)
         @Nullable
         public Path mnyPasswordFile;
@@ -98,7 +100,7 @@ public class App extends CommandBase implements Runnable {
                 names = {"--password:env"},
                 paramLabel = "ENVVAR",
                 description = "The environment variable containing the password for the Money data file.",
-                order = 2,
+                order = 8,
                 scope = CommandLine.ScopeType.INHERIT)
         @Nullable
         public String mnyPasswordEnv;
@@ -108,7 +110,7 @@ public class App extends CommandBase implements Runnable {
             names = {"-v", "--verbose"},
             description = "Increase verbose level.",
             scope = CommandLine.ScopeType.INHERIT,
-            order = 15)
+            order = 20)
     @SuppressFBWarnings("URF_UNREAD_FIELD")
     private boolean[] verbosity = new boolean[0];
 
@@ -116,14 +118,14 @@ public class App extends CommandBase implements Runnable {
             names = {"-V", "--version"},
             versionHelp = true,
             description = "Print version information and exit.",
-            order = 20)
+            order = 25)
     boolean versionRequested;
 
     @Option(
             names = {"-h", "--help"},
             usageHelp = true,
             description = "Display this help and exit",
-            order = 20)
+            order = 30)
     private boolean helpRequested;
 
     /**

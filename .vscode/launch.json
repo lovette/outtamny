@@ -10,9 +10,8 @@
             "request": "launch",
             "mainClass": "io.github.lovette.outtamny.App",
             "projectName": "outtamny",
-            "cwd": "${workspaceFolder}/mnydata",
+            "cwd": "${workspaceFolder}/src/test/resources",
             "args": [
-                // "--version",
                 "--help"
             ]
         },
@@ -22,42 +21,11 @@
             "request": "launch",
             "mainClass": "io.github.lovette.outtamny.App",
             "projectName": "outtamny",
-            "cwd": "${workspaceFolder}/mnydata",
+            "cwd": "${workspaceFolder}/src/test/resources",
             "args": [
                 "schema",
-                // "--help",
-                // "-v",
-                // "--money-type",
-                // "integer",
-                // "--skip-empty",
-                // "--schema-out",
-                // "table",
-                // "--data-out",
-                // "table",
-                // "--password",
-                // "--password:pw",
-                // "foo",
-                // "--password:env",
-                // "MNYPASSWORD",
-                // "--password:file",
-                // "mnypasswd",
-                // "--out",
-                // "-",
-                // "blah.sql",
-                // "empty.mny",
+                "--help",
             ],
-            // "env": {
-            //     "MNYPASSWORD": "blah"
-            // }
-            // "stepFilters": {
-            //     "classNameFilters": [
-            //         "$JDK",
-            //         "$Libraries"
-            //     ],
-            //     "skipSynthetics": true,
-            //     "skipStaticInitializers": false,
-            //     "skipConstructors": false
-            // }
         },
         {
             "type": "java",
@@ -65,11 +33,10 @@
             "request": "launch",
             "mainClass": "io.github.lovette.outtamny.App",
             "projectName": "outtamny",
-            "cwd": "${workspaceFolder}/mnydata",
+            "cwd": "${workspaceFolder}/src/test/resources",
             "args": [
                 "tables",
-                // "--help",
-                "empty.mny",
+                "--help",
             ],
         },
         {
@@ -80,18 +47,20 @@
             "projectName": "outtamny",
             "cwd": "${workspaceFolder}/src/test/resources",
             "args": [
-                "--password:pw",
-                "123@abc!",
                 "dump",
-                // "--help",
-                // "-vv",
-                "--table",
-                "ACCT",
-                "--out",
-                "-",
-                "--format",
-                "jsonl",
-                "sunset-sample-pwd.mny",
+                "--help",
+            ],
+        },
+        {
+            "type": "java",
+            "name": "ledger",
+            "request": "launch",
+            "mainClass": "io.github.lovette.outtamny.App",
+            "projectName": "outtamny",
+            "cwd": "${workspaceFolder}/src/test/resources",
+            "args": [
+                "ledger",
+                "--help",
             ],
         }
     ]

@@ -51,5 +51,6 @@
 			]
 		},
 		"xml.format.maxLineWidth": 120,
+		"spotbugs.excludeFilterFile": "${workspaceFolder}/spotbugs-exclude.xml",
 	}
 }

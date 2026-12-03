@@ -1,0 +1,16 @@
+accountId,accountName,openingBalance,currentBalance,sumOfAmount,sumOfAmountSplitInline,linesCsvSplitNone,linesCsvSplitOnly,linesCsvSplitInline,linesJsonSplitNone,linesJsonSplitOnly,linesJsonSplitInline,linesJsonlSplitNone,linesJsonlSplitOnly,linesJsonlSplitInline
+73,Charlie & May’s Joint Inv (Cash),0,-10004.15,,,,,,,,,,,
+17,Charlie's 401(k) (Contributions),250000,13192.68,,,,,,,,,,,
+78,Commodities (Cash),0,255,,,,,,,,,,,
+69,Escrow Account,"1,000.00","27,850.00",,,114,114,114,905,905,905,113,113,113
+80,ETF Brokerage Account (Cash),0,2310,,,,,,,,,,,
+18,Home Loan,-240000,-149690.37,,,,,,,,,,,
+74,Previous card (No longer used),-984.25,-984.25,0,0,1,1,1,1,1,1,0,0,0
+19,Primary Residence,"355,000.00","355,000.00",0,0,1,1,1,1,1,1,0,0,0
+42,Woodgrove Bank Checking,"-76,000.00","22,871.06",98871.06,148459.74,1705,2808,3145,13633,22457,25153,1704,2807,3144
+39,Woodgrove Bank Credit Card,"-10,000.00","19,305.74",29305.74,29305.74,270,270,270,2153,2153,2153,269,269,269
+68,Woodgrove Bank Savings,"4,000.00","22,946.30",18946.3,18946.3,177,177,177,1409,1409,1409,176,176,176
+67,Woodgrove Bond Account (Cash),0,-57916.2,,,,,,,,,,,
+76,WoodGrove Finance Stock Options (Cash),0,0,,,,,,,,,,,
+3,Woodgrove Investments (Cash),0,-1594.62,,,,,,,,,,,
+63,Woodgrove Platinum Card,-836,-836,0,0,1,1,1,1,1,1,0,0,0
