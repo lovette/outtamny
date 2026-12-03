@@ -27,6 +27,7 @@ import java.util.concurrent.Callable;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import picocli.CommandLine.ArgGroup;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Option;
@@ -41,30 +42,38 @@ public class DumpCommand extends SubcommandBase implements Callable<Integer>, Ex
     @Nullable
     CommandUsageMixin usageMixin;
 
-    @Option(
-            names = {"-o", "--out"},
-            paramLabel = "DIRECTORY|FILE|-",
-            description =
-                    "The file name or directory to write, or '-' for stdout. Defaults to MNYFILE's directory and table name.",
-            order = 1)
-    @Nullable
-    private Path outDirOrFilePath;
+    // ------------------------------------------------------------------------
+    // Command line options and arguments
 
-    @Option(
-            names = {"-f", "--format"},
-            paramLabel = "format",
-            description = "Output format. Valid values: ${COMPLETION-CANDIDATES}.",
-            completionCandidates = FormatOutputFormat.class,
-            order = 1)
-    private OutputFormat outputFormat = OutputFormat.CSV;
+    @ArgGroup(heading = "%nDump Options:%n", validate = false, order = 5)
+    public DumpOptions cmdOptions = new DumpOptions();
 
-    @Option(
-            names = {"-t", "--table"},
-            paramLabel = "name",
-            description = "Limit output to given table. Can be specified multiple times.",
-            order = 5)
-    @Nullable
-    private List<String> filterTables;
+    public static class DumpOptions {
+        @Option(
+                names = {"-o", "--out"},
+                paramLabel = "DIRECTORY|FILE|-",
+                description =
+                        "The file name or directory to write, or '-' for stdout. Defaults to MNYFILE's directory and table name.",
+                order = 1)
+        @Nullable
+        private Path outDirOrFilePath;
+
+        @Option(
+                names = {"-f", "--format"},
+                paramLabel = "format",
+                description = "Output format. Valid values: ${COMPLETION-CANDIDATES}.",
+                completionCandidates = FormatOutputFormat.class,
+                order = 1)
+        private OutputFormat outputFormat = OutputFormat.CSV;
+
+        @Option(
+                names = {"-t", "--table"},
+                paramLabel = "name",
+                description = "Limit output to given table. Can be specified multiple times.",
+                order = 5)
+        @Nullable
+        private List<String> filterTables;
+    }
 
     @Parameters(index = "0", paramLabel = "MNYFILE", description = "Money data file (.mny).")
     @Nullable
@@ -94,47 +103,50 @@ public class DumpCommand extends SubcommandBase implements Callable<Integer>, Ex
             throw new FileNotFoundException("'" + mnyPath + "': No such file.");
         }
 
-        if (filterTables == null) {
-            filterTables = DEFAULT_EXPORT_TABLES;
+        if (cmdOptions.filterTables == null) {
+            cmdOptions.filterTables = DEFAULT_EXPORT_TABLES;
         }
 
         if (isOutputStdout()) {
-            Objects.requireNonNull(outDirOrFilePath);
+            Objects.requireNonNull(cmdOptions.outDirOrFilePath);
 
             if (getVerbosityLevel().isMoreThan(Verbosity.ERROR)) {
                 String err = "Error: Verbosity level must be quiet when output is to stdout.";
                 throw new UserFacingException(err);
             }
         } else {
-            if (outDirOrFilePath == null) {
-                outDirOrFilePath = mnyPath.getParent();
-                if (outDirOrFilePath == null) {
+            if (cmdOptions.outDirOrFilePath == null) {
+                cmdOptions.outDirOrFilePath = mnyPath.getParent();
+                if (cmdOptions.outDirOrFilePath == null) {
                     throw new IllegalStateException("Error: '" + mnyPath + "': No parent directory?");
                 }
             } else {
-                outDirOrFilePath = outDirOrFilePath.toAbsolutePath().normalize();
+                cmdOptions.outDirOrFilePath =
+                        cmdOptions.outDirOrFilePath.toAbsolutePath().normalize();
             }
 
-            if (!Files.isDirectory(outDirOrFilePath)) {
-                if (VALID_EXTENSIONS.contains(getPathSuffix(outDirOrFilePath).toLowerCase())) {
-                    if (Files.exists(outDirOrFilePath)) {
-                        String err = "Error: '" + outDirOrFilePath + "': Already exists and will not be overwritten.";
+            if (!Files.isDirectory(cmdOptions.outDirOrFilePath)) {
+                if (VALID_EXTENSIONS.contains(
+                        getPathSuffix(cmdOptions.outDirOrFilePath).toLowerCase())) {
+                    if (Files.exists(cmdOptions.outDirOrFilePath)) {
+                        String err = "Error: '" + cmdOptions.outDirOrFilePath
+                                + "': Already exists and will not be overwritten.";
                         throw new FileAlreadyExistsException(err);
                     }
                 } else {
-                    String err = "Error: '" + outDirOrFilePath + "': No such directory.";
+                    String err = "Error: '" + cmdOptions.outDirOrFilePath + "': No such directory.";
                     throw new FileNotFoundException(err);
                 }
             }
         }
 
-        if (filterTables.size() > 1 && !Files.isDirectory(outDirOrFilePath)) {
+        if (cmdOptions.filterTables.size() > 1 && !Files.isDirectory(cmdOptions.outDirOrFilePath)) {
             String err = "'--out' must be an existing directory when exporting multiple tables.";
             throw new UserFacingException(err);
         }
 
         try (Database db = openMnyFile(mnyPath)) {
-            exportTables(db, getMnyTableNames(db, filterTables));
+            exportTables(db, getMnyTableNames(db, cmdOptions.filterTables));
 
         } catch (InvalidCredentialsException _) {
             logger.error("Invalid password for the Money data file.");
@@ -150,7 +162,7 @@ public class DumpCommand extends SubcommandBase implements Callable<Integer>, Ex
      * @return true if the output is to standard output, false otherwise.
      */
     private boolean isOutputStdout() {
-        return outDirOrFilePath != null && OUT_STDOUT.equals(outDirOrFilePath.toString());
+        return cmdOptions.outDirOrFilePath != null && OUT_STDOUT.equals(cmdOptions.outDirOrFilePath.toString());
     }
 
     private void exportTables(Database db, Collection<String> tableNames) throws IOException {
@@ -161,14 +173,16 @@ public class DumpCommand extends SubcommandBase implements Callable<Integer>, Ex
     }
 
     private void exportTable(Table t) throws IOException {
-        Objects.requireNonNull(outDirOrFilePath);
+        Objects.requireNonNull(cmdOptions.outDirOrFilePath);
 
         if (isOutputStdout()) {
             writeTable(t, stdOut());
             stdOut().println();
         } else {
-            String fileName = safeFileName(t.getName()) + "." + EXTENSION_FOR_FORMAT.get(outputFormat);
-            Path outPath = Files.isDirectory(outDirOrFilePath) ? outDirOrFilePath.resolve(fileName) : outDirOrFilePath;
+            String fileName = safeFileName(t.getName()) + "." + EXTENSION_FOR_FORMAT.get(cmdOptions.outputFormat);
+            Path outPath = Files.isDirectory(cmdOptions.outDirOrFilePath)
+                    ? cmdOptions.outDirOrFilePath.resolve(fileName)
+                    : cmdOptions.outDirOrFilePath;
 
             if (getVerbosityLevel().isAtLeast(Verbosity.INFO)) {
                 stdOut().println("Exporting table '" + t.getName() + "' to '" + outPath + "'.");
@@ -184,7 +198,7 @@ public class DumpCommand extends SubcommandBase implements Callable<Integer>, Ex
         List<String> outputColumns =
                 t.getColumns().stream().map(Column::getName).toList();
 
-        try (SequenceWriter w = getExportWriter(outputFormat, isOutputStdout(), out, outputColumns)) {
+        try (SequenceWriter w = getExportWriter(cmdOptions.outputFormat, isOutputStdout(), out, outputColumns)) {
             for (Row row : t) {
                 w.write(row);
             }
