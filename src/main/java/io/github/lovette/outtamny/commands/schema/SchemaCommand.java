@@ -39,6 +39,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import picocli.CommandLine.ArgGroup;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Option;
@@ -51,6 +52,13 @@ import picocli.CommandLine.Parameters;
  */
 @Command(name = "schema", description = "Output SQL that creates Money tables, indexes and data in SQLite.")
 public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
+
+    @Mixin
+    @Nullable
+    CommandUsageMixin usageMixin;
+
+    // ------------------------------------------------------------------------
+    // Enums
 
     enum OutputScheme {
         COMBINED, // A single file (or stdout)
@@ -66,65 +74,68 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
         INTEGER // INTEGER ($ * 10,000)
     }
 
-    @Mixin
-    @Nullable
-    CommandUsageMixin usageMixin;
+    // ------------------------------------------------------------------------
+    // Command line options and arguments
 
-    @Option(
-            names = {"-o", "--out"},
-            paramLabel = "DIRECTORY|FILE|-",
-            description =
-                    "The name for combined schema file, the directory to write, or '-' for stdout. Defaults to MNYFILE's name and directory.",
-            order = 1)
-    @Nullable
-    private Path outDirOrFilePath;
+    @ArgGroup(heading = "%nSchema Options:%n", validate = false, order = 5)
+    public SchemaOptions cmdOptions = new SchemaOptions();
 
-    @Option(
-            names = {"-s", "--schema-out"},
-            paramLabel = "format",
-            description = "Structure schema output format. Valid values: ${COMPLETION-CANDIDATES}",
-            completionCandidates = FormatOutputScheme.class,
-            order = 3)
-    private OutputScheme schemaOutput = OutputScheme.COMBINED;
+    public static class SchemaOptions {
+        @Option(
+                names = {"-o", "--out"},
+                paramLabel = "DIRECTORY|FILE|-",
+                description =
+                        "The name for combined schema file, the directory to write, or '-' for stdout. Defaults to MNYFILE's name and directory.",
+                order = 1)
+        @Nullable
+        private Path outDirOrFilePath;
 
-    @Option(
-            names = {"-d", "--data-out"},
-            paramLabel = "format",
-            description = "Data output format. Valid values: ${COMPLETION-CANDIDATES}",
-            completionCandidates = FormatOutputScheme.class,
-            order = 4)
-    private OutputScheme dataOutput = OutputScheme.COMBINED;
+        @Option(
+                names = {"-s", "--schema-out"},
+                paramLabel = "format",
+                description = "Structure schema output format. Valid values: ${COMPLETION-CANDIDATES}",
+                completionCandidates = FormatOutputScheme.class,
+                order = 3)
+        private OutputScheme schemaOutput = OutputScheme.COMBINED;
 
-    @Option(
-            names = {"-t", "--table"},
-            paramLabel = "name",
-            description = "Limit output to given table. Can be specified multiple times.",
-            order = 5)
-    @Nullable
-    private List<String> filterTables;
+        @Option(
+                names = {"-d", "--data-out"},
+                paramLabel = "format",
+                description = "Data output format. Valid values: ${COMPLETION-CANDIDATES}",
+                completionCandidates = FormatOutputScheme.class,
+                order = 4)
+        private OutputScheme dataOutput = OutputScheme.COMBINED;
 
-    @Option(
-            names = {"--money-type"},
-            paramLabel = "type",
-            description = "Data type to store money values as. Valid values: ${COMPLETION-CANDIDATES}",
-            completionCandidates = FormatMoneyType.class,
-            order = 9)
-    private MoneyType moneyType = MoneyType.NUMERIC;
+        @Option(
+                names = {"-t", "--table"},
+                paramLabel = "name",
+                description = "Limit output to given table. Can be specified multiple times.",
+                order = 5)
+        @Nullable
+        private List<String> filterTables;
 
-    @Option(
-            names = {"--skip-empty"},
-            description = "Skip empty tables.",
-            negatable = true,
-            order = 10)
-    private boolean skipEmpty = false;
+        @Option(
+                names = {"--money-type"},
+                paramLabel = "type",
+                description = "Data type to store money values as. Valid values: ${COMPLETION-CANDIDATES}",
+                completionCandidates = FormatMoneyType.class,
+                order = 9)
+        private MoneyType moneyType = MoneyType.NUMERIC;
+
+        @Option(
+                names = {"--skip-empty"},
+                description = "Skip empty tables.",
+                negatable = true,
+                order = 10)
+        private boolean skipEmpty;
+    }
 
     @Parameters(index = "0", paramLabel = "MNYFILE", description = "Money data file (.mny).")
     @Nullable
     private Path mnyPath;
 
-    // foreignKeyReferences()
-    public record FKReference(
-            @Nullable String refs, @Nullable String refs_by) {}
+    // ------------------------------------------------------------------------
+    // Properties
 
     @Nullable
     Path combinedSchemaPath;
@@ -135,6 +146,13 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
     static final String TABLES_SQL = "tables.sql";
     static final String INDEXES_SQL = "indexes.sql";
     static final String DATA_SQL = "data.sql";
+
+    // ------------------------------------------------------------------------
+    // Static classes
+
+    // foreignKeyReferences()
+    public record FKReference(
+            @Nullable String refs, @Nullable String refs_by) {}
 
     static class FormatOutputScheme extends LowercaseEnumCandidates<OutputScheme> {
         FormatOutputScheme() {
@@ -151,6 +169,9 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
     private static final Logger logger =
             LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
 
+    // ------------------------------------------------------------------------
+    // Methods
+
     /** Subcommand entry point. */
     @Override
     public Integer call() throws IOException {
@@ -164,17 +185,18 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
             throw new FileNotFoundException("'" + mnyPath + "': No such file.");
         }
 
-        if (dataOutput == OutputScheme.COMBINED && schemaOutput != OutputScheme.COMBINED) {
-            dataOutput = OutputScheme.SPLIT;
+        if (cmdOptions.dataOutput == OutputScheme.COMBINED && cmdOptions.schemaOutput != OutputScheme.COMBINED) {
+            cmdOptions.dataOutput = OutputScheme.SPLIT;
         }
-        if (dataOutput == OutputScheme.TABLE_COMBINED && schemaOutput != OutputScheme.TABLE_COMBINED) {
-            dataOutput = OutputScheme.TABLE;
+        if (cmdOptions.dataOutput == OutputScheme.TABLE_COMBINED
+                && cmdOptions.schemaOutput != OutputScheme.TABLE_COMBINED) {
+            cmdOptions.dataOutput = OutputScheme.TABLE;
         }
 
         Path tableOutDirPath;
 
         if (isOutputStdout()) {
-            Objects.requireNonNull(outDirOrFilePath);
+            Objects.requireNonNull(cmdOptions.outDirOrFilePath);
 
             if (getVerbosityLevel().isMoreThan(Verbosity.ERROR)) {
                 String err = "Error: Verbosity level must be quiet when output is to stdout.";
@@ -186,27 +208,29 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
                 throw new UserFacingException(err);
             }
 
-            combinedSchemaPath = outDirOrFilePath;
-            tableOutDirPath = outDirOrFilePath;
+            combinedSchemaPath = cmdOptions.outDirOrFilePath;
+            tableOutDirPath = cmdOptions.outDirOrFilePath;
         } else {
-            if (outDirOrFilePath == null) {
-                outDirOrFilePath = mnyPath.getParent();
-                if (outDirOrFilePath == null) {
+            if (cmdOptions.outDirOrFilePath == null) {
+                cmdOptions.outDirOrFilePath = mnyPath.getParent();
+                if (cmdOptions.outDirOrFilePath == null) {
                     throw new IllegalStateException("Expected mnyPath to have a parent directory, but it was null.");
                 }
             } else {
-                outDirOrFilePath = outDirOrFilePath.toAbsolutePath().normalize();
+                cmdOptions.outDirOrFilePath =
+                        cmdOptions.outDirOrFilePath.toAbsolutePath().normalize();
             }
 
-            if (Files.isDirectory(outDirOrFilePath)) {
-                combinedSchemaPath = outDirOrFilePath.resolve(getPathStem(mnyPath) + ".sql");
-            } else if ("sql".equalsIgnoreCase(getPathSuffix(outDirOrFilePath))) {
-                combinedSchemaPath = outDirOrFilePath; // File will be overwritten if exists!
-            } else if (Files.exists(outDirOrFilePath)) {
-                String err = "Error: '" + outDirOrFilePath + "': Already exists and will not be overwritten.";
+            if (Files.isDirectory(cmdOptions.outDirOrFilePath)) {
+                combinedSchemaPath = cmdOptions.outDirOrFilePath.resolve(getPathStem(mnyPath) + ".sql");
+            } else if ("sql".equalsIgnoreCase(getPathSuffix(cmdOptions.outDirOrFilePath))) {
+                combinedSchemaPath = cmdOptions.outDirOrFilePath; // File will be overwritten if exists!
+            } else if (Files.exists(cmdOptions.outDirOrFilePath)) {
+                String err =
+                        "Error: '" + cmdOptions.outDirOrFilePath + "': Already exists and will not be overwritten.";
                 throw new FileAlreadyExistsException(err);
             } else {
-                String err = "Error: '" + outDirOrFilePath + "': No such directory.";
+                String err = "Error: '" + cmdOptions.outDirOrFilePath + "': No such directory.";
                 throw new FileNotFoundException(err);
             }
 
@@ -228,7 +252,7 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
         }
 
         try (Database db = openMnyFile(mnyPath)) {
-            List<String> tableNames = getMnyTableNames(db, filterTables);
+            List<String> tableNames = getMnyTableNames(db, cmdOptions.filterTables);
 
             initTableOuts(db, tableOutDirPath, tableNames);
 
@@ -249,9 +273,9 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
      * @return true if the output is a single stream, false otherwise.
      */
     private boolean isSingleStreamOut() {
-        return (dataOutput == OutputScheme.COMBINED
-                || (schemaOutput == OutputScheme.COMBINED && dataOutput == OutputScheme.NONE)
-                || (schemaOutput == OutputScheme.NONE && dataOutput == OutputScheme.SPLIT));
+        return (cmdOptions.dataOutput == OutputScheme.COMBINED
+                || (cmdOptions.schemaOutput == OutputScheme.COMBINED && cmdOptions.dataOutput == OutputScheme.NONE)
+                || (cmdOptions.schemaOutput == OutputScheme.NONE && cmdOptions.dataOutput == OutputScheme.SPLIT));
     }
 
     /**
@@ -260,7 +284,7 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
      * @return true if the output is to standard output, false otherwise.
      */
     private boolean isOutputStdout() {
-        return outDirOrFilePath != null && OUT_STDOUT.equals(outDirOrFilePath.toString());
+        return cmdOptions.outDirOrFilePath != null && OUT_STDOUT.equals(cmdOptions.outDirOrFilePath.toString());
     }
 
     /**
@@ -292,7 +316,7 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
         for (String tableName : tableNames) {
             Table t = db.getTable(tableName);
 
-            if (t.getRowCount() == 0 && skipEmpty) {
+            if (t.getRowCount() == 0 && cmdOptions.skipEmpty) {
                 if (getVerbosityLevel().isAtLeast(Verbosity.INFO)) {
                     stdOut().println("Skipping empty table: " + tableName);
                 }
@@ -303,44 +327,44 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
             SchemaTableOutWriter indexWriter = null;
             SchemaTableOutWriter dataWriter = null;
 
-            if (schemaOutput != OutputScheme.NONE) {
+            if (cmdOptions.schemaOutput != OutputScheme.NONE) {
                 if (isOutputStdout()) {
                     schemaWriter = getWriterForName.apply(OUT_STDOUT);
                     indexWriter = schemaWriter;
-                } else if (schemaOutput == OutputScheme.COMBINED) {
+                } else if (cmdOptions.schemaOutput == OutputScheme.COMBINED) {
                     String combinedFileName = isSingleStreamOut() ? combinedSchemaPath.toString() : TABLES_SQL;
                     schemaWriter = getWriterForName.apply(combinedFileName);
                     indexWriter = schemaWriter;
-                } else if (schemaOutput == OutputScheme.SPLIT) {
+                } else if (cmdOptions.schemaOutput == OutputScheme.SPLIT) {
                     schemaWriter = getWriterForName.apply(TABLES_SQL);
                     indexWriter = getWriterForName.apply(INDEXES_SQL);
-                } else if (schemaOutput == OutputScheme.TABLE_COMBINED) {
+                } else if (cmdOptions.schemaOutput == OutputScheme.TABLE_COMBINED) {
                     schemaWriter = getWriterForName.apply(tableName + ".sql");
                     indexWriter = schemaWriter;
-                } else if (schemaOutput == OutputScheme.TABLE) {
+                } else if (cmdOptions.schemaOutput == OutputScheme.TABLE) {
                     schemaWriter = getWriterForName.apply(tableName + "_" + TABLES_SQL);
                     indexWriter = getWriterForName.apply(tableName + "_" + INDEXES_SQL);
                 } else {
                     Objects.requireNonNull(spec);
-                    String err = "Invalid value for option '--schema-out': '" + schemaOutput + "'";
+                    String err = "Invalid value for option '--schema-out': '" + cmdOptions.schemaOutput + "'";
                     throw new ParameterException(spec.commandLine(), err);
                 }
             }
 
-            if (dataOutput != OutputScheme.NONE) {
+            if (cmdOptions.dataOutput != OutputScheme.NONE) {
                 if (isOutputStdout()) {
                     dataWriter = getWriterForName.apply(OUT_STDOUT);
                 } else if (isSingleStreamOut()) {
                     dataWriter = getWriterForName.apply(combinedSchemaPath.toString());
-                } else if (dataOutput == OutputScheme.SPLIT) {
+                } else if (cmdOptions.dataOutput == OutputScheme.SPLIT) {
                     dataWriter = getWriterForName.apply(DATA_SQL);
-                } else if (dataOutput == OutputScheme.TABLE_COMBINED) {
+                } else if (cmdOptions.dataOutput == OutputScheme.TABLE_COMBINED) {
                     dataWriter = getWriterForName.apply(tableName + ".sql");
-                } else if (dataOutput == OutputScheme.TABLE) {
+                } else if (cmdOptions.dataOutput == OutputScheme.TABLE) {
                     dataWriter = getWriterForName.apply(tableName + "_" + DATA_SQL);
                 } else {
                     Objects.requireNonNull(spec);
-                    String err = "Invalid value for option '--data-out': '" + dataOutput + "'";
+                    String err = "Invalid value for option '--data-out': '" + cmdOptions.dataOutput + "'";
                     throw new ParameterException(spec.commandLine(), err);
                 }
             }
@@ -783,8 +807,8 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
     protected String sqliteDataType(DataType t) {
         switch (t) {
             case MONEY, NUMERIC:
-                if (moneyType == MoneyType.TEXT) return "TEXT";
-                if (moneyType == MoneyType.INTEGER) return "INTEGER";
+                if (cmdOptions.moneyType == MoneyType.TEXT) return "TEXT";
+                if (cmdOptions.moneyType == MoneyType.INTEGER) return "INTEGER";
                 return "NUMERIC";
             default:
                 return super.sqliteDataType(t);
@@ -799,7 +823,7 @@ public class SchemaCommand extends SubcommandBase implements Callable<Integer> {
      */
     @Override
     protected String sqlValue(@Nullable Object obj) {
-        if (obj instanceof java.math.BigDecimal bd && moneyType == MoneyType.INTEGER) {
+        if (obj instanceof java.math.BigDecimal bd && cmdOptions.moneyType == MoneyType.INTEGER) {
             return bd.setScale(4, RoundingMode.HALF_UP)
                     .movePointRight(4)
                     .toBigInteger()
