@@ -12,6 +12,7 @@ import ch.qos.logback.core.OutputStreamAppender;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.lovette.outtamny.SharedUtils.Verbosity;
 import io.github.lovette.outtamny.commands.accounts.AccountsCommand;
+import io.github.lovette.outtamny.commands.categories.CategoriesCommand;
 import io.github.lovette.outtamny.commands.dump.DumpCommand;
 import io.github.lovette.outtamny.commands.ledger.LedgerCommand;
 import io.github.lovette.outtamny.commands.schema.SchemaCommand;
@@ -53,6 +54,7 @@ import picocli.CommandLine.UnmatchedArgumentException;
         subcommands = {
             LedgerCommand.class,
             AccountsCommand.class,
+            CategoriesCommand.class,
             SchemaCommand.class,
             TablesCommand.class,
             DumpCommand.class,

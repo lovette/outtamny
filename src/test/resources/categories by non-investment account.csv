@@ -1,0 +1,60 @@
+category,"Charlie & May’s Joint Inv (Cash)","Charlie's 401(k) (Contributions)","Commodities (Cash)","Escrow Account","ETF Brokerage Account (Cash)","Home Loan","Woodgrove Bank Checking","Woodgrove Bank Credit Card","Woodgrove Bank Savings","Woodgrove Bond Account (Cash)","Woodgrove Investments (Cash)",total
+"Expense : Automobile : Car Payment",,,,,,,"-8,550.00",,,,,"-8,550.00"
+"Expense : Automobile : Gasoline",,,,,,,,-426.96,,,,-426.96
+"Expense : Automobile : Maintenance",,,,,,,-184.51,,,,,-184.51
+"Expense : Bills : Cable/Satellite Television",,,,,,,"-5,814.04",,,,,"-5,814.04"
+"Expense : Bills : Cellular",,,,,,,"-6,314.79",,,,,"-6,314.79"
+"Expense : Bills : Electricity",,,,,,,"-15,750.00",,,,,"-15,750.00"
+"Expense : Bills : Health Club",,,,,,,"-4,309.18",,,,,"-4,309.18"
+"Expense : Bills : Natural Gas/Oil",,,,,,,"-4,322.57",,,,,"-4,322.57"
+"Expense : Bills : Online/Internet Service",,,,,,,,-219.45,,,,-219.45
+"Expense : Bills : Telephone",,,,,,,"-2,743.84",-10.50,,,,"-2,754.34"
+"Expense : Bills : Water & Sewer",,,,,,,"-7,224.48",,,,,"-7,224.48"
+"Expense : Clothing",,,,,,,,-329.19,-250.00,,,-579.19
+"Expense : Dining Out",,,,,,,"-5,614.50",-361.56,,,,"-5,976.06"
+"Expense : Education : Books",,,,,,,,-34.66,,,,-34.66
+"Expense : Education : Tuition",,,,,,,-275.00,-37.39,,,,-312.39
+"Expense : Gifts",,,,,,,,-376.63,,,,-376.63
+"Expense : Groceries",,,,,,,"-10,253.16","-1,688.25",,,-20.00,"-11,961.41"
+"Expense : Household - Unassigned",,,,,,,"-1,065.89",-765.55,,,,"-1,831.44"
+"Expense : Household : Furnishings",,,,,,,,"-3,692.24",,,,"-3,692.24"
+"Expense : Insurance : Automobile",,,,,,,-450.00,,,,,-450.00
+"Expense : Insurance : Health",,,,,,,,-251.00,,,,-251.00
+"Expense : Insurance : Homeowner's/Renter's",,,,-900.00,,,,,,,,-900.00
+"Expense : Leisure : Movies & Video Rentals",,,,,,,,-7.00,,,,-7.00
+"Expense : Leisure : Sporting Events",,,,,,,,-685.17,,,,-685.17
+"Expense : Leisure : Sporting Goods",,,,,,,,-390.00,,,,-390.00
+"Expense : Leisure : Toys & Games",,,,,,,,-336.90,,,,-336.90
+"Expense : Loan : Mortgage Interest",,,,,,"-178,745.62","-130,334.93",,,,,"-309,080.55"
+"Expense : Miscellaneous",,,,,,,,-824.20,,,,-824.20
+"Expense : Personal Care",,,,,,,,-230.70,,,,-230.70
+"Expense : Taxes : Federal Income Tax",,,,,,,"-50,625.00",,,,,"-50,625.00"
+"Expense : Taxes : Medicare Tax",,,,,,,"-8,622.00",,,,,"-8,622.00"
+"Expense : Taxes : Social Security Tax",,,,,,,"-25,508.25",,,,,"-25,508.25"
+"Expense : Unassigned",,"-250,000.00",,,,,"-10,649.91",,-903.70,,,"-261,553.61"
+"Expense : Unassigned Split Balance",,,,,,,-145.33,,,,,-145.33
+"Expense : Vacation : Lodging",,,,,,,,-643.50,,,,-643.50
+"Expense : Vacation : Travel",,,,,,,,-890.44,,,,-890.44
+"Expense : Xfer to Deleted Account",,,,,,,-648.60,,,,,-648.60
+"Income : Investment Income : Capital Gains",,,,,260.00,,,,,,"39,126.98","39,386.98"
+"Income : Investment Income : Dividends",,,,,300.00,,,,,"1,172.50","8,678.11","10,150.61"
+"Income : Investment Income : Interest",,,,,,,,,,"3,874.50",,"3,874.50"
+"Income : Other Income : Gifts Received",,,,,"3,000.00",,,,,,,"3,000.00"
+"Income : Unassigned",,,,,,"213,119.97",,,,,,"213,119.97"
+"Income : Wages & Salary - Unassigned",,,,,,,"203,411.28",,,,,"203,411.28"
+"Income : Wages & Salary : Gross Pay",,,,,,,"362,350.75",,,,,"362,350.75"
+"Transfer : Buy Investment/CD : Charlie & May’s Joint Investment","-10,004.15",,,,,,,,,,,"-10,004.15"
+"Transfer : Buy Investment/CD : Commodities",,,"-8,745.00",,,,,,,,,"-8,745.00"
+"Transfer : Buy Investment/CD : ETF Brokerage Account",,,,,"-1,250.00",,,,,,,"-1,250.00"
+"Transfer : Buy Investment/CD : Woodgrove Bond Account",,,,,,,,,,"-62,963.20",,"-62,963.20"
+"Transfer : Buy Investment/CD : Woodgrove Investments",,,,,,,,,,,"-49,379.71","-49,379.71"
+"Transfer : Principal Transfer : Home Loan",,,,,,,"-55,935.28",,,,,"-55,935.28"
+"Transfer : Transfer From : Woodgrove Bank Checking",,"13,192.68",,"27,750.00",,"55,935.28",,"41,507.03","29,500.00",,,"167,884.99"
+"Transfer : Transfer From : Woodgrove Bank Savings",,,"9,000.00",,,,400.00,,,,,"9,400.00"
+"Transfer : Transfer To : Charlie's 401(k) (Contributions)",,,,,,,"-13,192.68",,,,,"-13,192.68"
+"Transfer : Transfer To : Commodities (Cash)",,,,,,,,,"-9,000.00",,,"-9,000.00"
+"Transfer : Transfer To : Escrow Account",,,,,,,"-27,750.00",,,,,"-27,750.00"
+"Transfer : Transfer To : Woodgrove Bank Checking",,,,,,,,,-400.00,,,-400.00
+"Transfer : Transfer To : Woodgrove Bank Credit Card",,,,,,,"-41,507.03",,,,,"-41,507.03"
+"Transfer : Transfer To : Woodgrove Bank Savings",,,,,,,"-29,500.00",,,,,"-29,500.00"
+"Grand Total","-10,004.15","-236,807.32",255.00,"26,850.00","2,310.00","90,309.63","98,871.06","29,305.74","18,946.30","-57,916.20","-1,594.62","-39,474.56"
