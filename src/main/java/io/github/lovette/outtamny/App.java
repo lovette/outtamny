@@ -15,6 +15,7 @@ import io.github.lovette.outtamny.commands.accounts.AccountsCommand;
 import io.github.lovette.outtamny.commands.categories.CategoriesCommand;
 import io.github.lovette.outtamny.commands.dump.DumpCommand;
 import io.github.lovette.outtamny.commands.ledger.LedgerCommand;
+import io.github.lovette.outtamny.commands.payees.PayeesCommand;
 import io.github.lovette.outtamny.commands.schema.SchemaCommand;
 import io.github.lovette.outtamny.commands.tables.TablesCommand;
 import java.io.IOException;
@@ -55,6 +56,7 @@ import picocli.CommandLine.UnmatchedArgumentException;
             LedgerCommand.class,
             AccountsCommand.class,
             CategoriesCommand.class,
+            PayeesCommand.class,
             SchemaCommand.class,
             TablesCommand.class,
             DumpCommand.class,
