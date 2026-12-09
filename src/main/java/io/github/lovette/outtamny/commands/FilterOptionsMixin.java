@@ -30,6 +30,7 @@ import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.ArgGroup;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
+import picocli.CommandLine.ParseResult;
 import picocli.CommandLine.Spec;
 
 public class FilterOptionsMixin {
@@ -87,10 +88,12 @@ public class FilterOptionsMixin {
         @Option(
                 names = {"--account-status"},
                 paramLabel = "status",
-                description = "Filter accounts by status. Valid values: ${COMPLETION-CANDIDATES}.",
+                description =
+                        "Filter accounts by status. Valid values: ${COMPLETION-CANDIDATES}. Default: ${DEFAULT-VALUE}",
                 completionCandidates = FormatFilterAccountStatus.class,
+                defaultValue = "open",
                 order = 6)
-        private FilterAccountStatus filterAccountStatus = FilterAccountStatus.ALL;
+        private FilterAccountStatus filterAccountStatus = FilterAccountStatus.OPEN;
 
         @Option(
                 names = {"--account-type"},
@@ -220,8 +223,15 @@ public class FilterOptionsMixin {
      * @return an unmodifiable collection of accounts.
      */
     public Collection<MnyAccount> getAccountsToOutput(MnyFile mnyFile) {
+        Objects.requireNonNull(mixee);
+
+        // Add a sentinal value to distinguish between "no accounts match the filter" and "no filter specified".
+        // For example, if there are no closed accounts, filtering by closed status would result in an empty set.
+        final Integer sentinal = -1;
+
+        ParseResult parse = mixee.commandLine().getParseResult();
+        boolean explicitAccountStatus = parse.hasMatchedOption("--account-status");
         List<MnyAccount> accts = new ArrayList<>(mnyFile.getAccounts().stream().toList());
-        boolean filtered = false;
 
         if (!verbosityLevel.isAtLeast(Verbosity.DEBUG)) {
             accts.removeIf(acct -> acct.getId() == MnyAccount.DETACHED_ACCOUNT_ID);
@@ -230,10 +240,9 @@ public class FilterOptionsMixin {
 
         Set<Integer> includeAccountIds = HashSet.newHashSet(accts.size());
         Set<Integer> excludeAccountIds = HashSet.newHashSet(accts.size());
+        Set<Integer> forceIncludeAccountIds = HashSet.newHashSet(accts.size());
 
         if (!filterOptions.filterAccounts.isEmpty()) {
-            filtered = true;
-
             Set<String> includeNameOrIds = HashSet.newHashSet(accts.size());
             Set<String> excludeNameOrIds = HashSet.newHashSet(accts.size());
 
@@ -247,7 +256,9 @@ public class FilterOptionsMixin {
             }
 
             if (!includeNameOrIds.isEmpty()) {
-                includeAccountIds.addAll(getAccountsWithNameOrId(accts, includeNameOrIds));
+                Collection<Integer> ids = getAccountsWithNameOrId(accts, includeNameOrIds);
+                includeAccountIds.addAll(ids);
+                forceIncludeAccountIds.addAll(ids);
             }
             if (!excludeNameOrIds.isEmpty()) {
                 excludeAccountIds.addAll(getAccountsWithNameOrId(accts, excludeNameOrIds));
@@ -255,8 +266,6 @@ public class FilterOptionsMixin {
         }
 
         if (!filterOptions.filterAccountTypes.isEmpty()) {
-            filtered = true;
-
             Set<FilterAccountType> includeTypes = EnumSet.noneOf(FilterAccountType.class);
             Set<FilterAccountType> excludeTypes = EnumSet.noneOf(FilterAccountType.class);
 
@@ -282,6 +291,7 @@ public class FilterOptionsMixin {
             }
 
             if (!includeTypes.isEmpty()) {
+                includeAccountIds.add(sentinal);
                 includeAccountIds.addAll(getAccountsWithType(accts, includeTypes));
             }
             if (!excludeTypes.isEmpty()) {
@@ -289,21 +299,35 @@ public class FilterOptionsMixin {
             }
         }
 
-        if (filterOptions.filterAccountStatus != FilterAccountStatus.ALL) {
-            filtered = true;
-            includeAccountIds.addAll(getAccountsWithStatus(accts, filterOptions.filterAccountStatus));
+        switch (filterOptions.filterAccountStatus) {
+            case OPEN:
+                if (explicitAccountStatus) {
+                    // User explicitly asked to include open accounts.
+                    includeAccountIds.add(sentinal);
+                    includeAccountIds.addAll(getAccountsWithStatus(accts, FilterAccountStatus.OPEN));
+                } else {
+                    // The default is to only consider open accounts.
+                    excludeAccountIds.addAll(getAccountsWithStatus(accts, FilterAccountStatus.CLOSED));
+                }
+                break;
+            case CLOSED:
+                includeAccountIds.add(sentinal);
+                includeAccountIds.addAll(getAccountsWithStatus(accts, FilterAccountStatus.CLOSED));
+                break;
+            case ALL:
+                break;
         }
 
-        if (!filtered) {
-            // No filter criteria means accounts are included
+        if (includeAccountIds.isEmpty()) {
+            // No filter criteria means all accounts are included
             includeAccountIds.addAll(accts.stream().map(MnyAccount::getId).toList());
-        } else if (!excludeAccountIds.isEmpty()) {
-            // Remove excluded accounts from the included set
-            if (includeAccountIds.isEmpty()) {
-                includeAccountIds.addAll(accts.stream().map(MnyAccount::getId).toList());
-            }
-            includeAccountIds.removeAll(excludeAccountIds);
         }
+
+        includeAccountIds.remove(sentinal);
+        includeAccountIds.removeAll(excludeAccountIds);
+
+        // Explicitly referenced accounts are always included even if they are excluded by other filters.
+        includeAccountIds.addAll(forceIncludeAccountIds);
 
         if (includeAccountIds.isEmpty()) {
             throw new UserFacingException("No accounts match all filter criteria.");

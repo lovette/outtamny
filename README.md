@@ -147,7 +147,7 @@ Filters control which transactions or accounts are included in the output.
 |--------|-------------|
 | `--field`, `--fields=name[,name...]` | Show, add or remove output fields. Can be specified multiple times and use comma delimited values. Valid values are shown in the help output. |
 | `--acct`, `--account=name[,name...]` | Limit output to given account name or id. Can be specified multiple times. Prefix with `!` to exclude accounts. |
-| `--account-status=status`            | Filter accounts by status. Valid values: `all`, `open`, `closed`. |
+| `--account-status=status`            | Filter accounts by status. Valid values: `all`, `open`, `closed`.  Default: `open` |
 | `--account-type=type[,type...]`      | Filter accounts by type. Valid values: `asset`, `bank`, `cash`, `creditcard`, `investment`, `liability`, `loan`. Can be specified multiple times. Prefix with `!` to exclude accounts. |
 | `--from`, `--since=datespec`         | Filter transactions from this date (inclusive). Format: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`. |
 | `--to`, `--until=datespec`           | Filter transactions up to this date (inclusive). Format: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`. |

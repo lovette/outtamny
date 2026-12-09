@@ -1,0 +1,173 @@
+package io.github.lovette.outtamny.commands.accounts;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+public class FilterTests extends AccountsCommandTestBase {
+
+    @Test
+    @DisplayName("categories --account-status closed")
+    void testFilterAccountClosed() {
+        executeAccountsCommand(1, OUT_STDOUT, "--account-status", "closed");
+
+        assertThat(stdout()).isEmpty();
+        assertThat(stderr()).startsWith("No accounts match all filter criteria.");
+    }
+
+    @Test
+    @DisplayName("accounts --account '42'")
+    void testFilterAccountSolo() {
+        executeAccountsCommand(OUT_STDOUT, "--account", "42");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("accounts --account '42' --account '39'")
+    void testFilterAccountDuo() {
+        executeAccountsCommand(OUT_STDOUT, "--account", "42", "--account", "39");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("accounts --account-type bank --account '42' --account '39'")
+    void testFilterAccountDuoBank() {
+        executeAccountsCommand(OUT_STDOUT, "--account-type", "bank", "--account", "42", "--account", "39");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(11);
+    }
+
+    @Test
+    @DisplayName("accounts --account-type !bank --account '42' --account '39'")
+    void testFilterAccountDuoNotBank() {
+        executeAccountsCommand(OUT_STDOUT, "--account-type", "!bank", "--account", "42", "--account", "39");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("accounts --account-type loan --account '42'")
+    void testFilterLoanPlus() {
+        executeAccountsCommand(OUT_STDOUT, "--account-type", "loan", "--account", "42");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("accounts --account-type creditcard --account '!74'")
+    void testFilterBankExcept() {
+        executeAccountsCommand(OUT_STDOUT, "--account-type", "creditcard", "--account", "!74");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("accounts --account-status open --account '42'")
+    void testFilterOpen() {
+        executeAccountsCommand(OUT_STDOUT, "--account-status", "open", "--account", "42");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(24);
+    }
+
+    @Test
+    @DisplayName("accounts --account-status open --account '!42'")
+    void testFilterOpenExcept() {
+        executeAccountsCommand(OUT_STDOUT, "--account-status", "open", "--account", "!42");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(23);
+    }
+
+    @Test
+    @DisplayName("accounts --account-status closed --account '42'")
+    void testFilterClosed() {
+        executeAccountsCommand(OUT_STDOUT, "--account-status", "closed", "--account", "42");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("accounts --account-type asset,liability")
+    void testFilterAssetLiability() {
+        executeAccountsCommand(OUT_STDOUT, "--account-type", "asset,liability");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("accounts --account-type asset,liability --account '!19")
+    void testFilterAssetLiabilityExcept() {
+        executeAccountsCommand(OUT_STDOUT, "--account-type", "asset,liability", "--account", "!19");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(2);
+    }
+}
