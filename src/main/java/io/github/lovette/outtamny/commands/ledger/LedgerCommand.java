@@ -636,7 +636,7 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
         Map<String, String> outputFields = getOutputFields(ledgerOptions);
 
         if (outDirOrFilePath.isStdout()) {
-            outputCollection(outputFormat, stdOut(), objs, outputFields);
+            outputCollection(outputFormat, stdOut(), objs, outputFields, mny.getIncludeBom());
         } else {
             outputToPath(outDirOrFilePath, outputFormat, objs, outputFields);
         }
@@ -664,7 +664,7 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
             logger.info("Exporting ledger to '{}'.", outPath);
         }
 
-        outputCollection(outputFormat, outPath, objs, outputFields);
+        outputCollection(outputFormat, outPath, objs, outputFields, mny.getIncludeBom());
     }
 
     /**

@@ -2,9 +2,9 @@ package io.github.lovette.outtamny.commands.ledger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.lovette.outtamny.commands.CommandTestBase;
 import io.github.lovette.outtamny.commands.OutputFields;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -63,7 +63,7 @@ public class FilterCategoryTests extends LedgerCommandTestBase {
         assertThat(stderr()).startsWith("Exporting ledger").endsWith(outName + "'.");
         assertThat(listOutDirContents()).hasSize(1).contains(outName);
 
-        List<String> lines = Files.readAllLines(outPath);
+        List<String> lines = CommandTestBase.readAllLines(outPath);
         assertThat(lines).hasSize(591);
         assertThat(lines.get(0)).startsWith(OutputFields.csv(OutputFields.Trn.ACCT_NAME) + ",");
     }

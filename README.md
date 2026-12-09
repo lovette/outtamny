@@ -122,6 +122,7 @@ Output options control where the exported data is written.
 | `-o`, `--out=DIRECTORY\|FILE\|-` | Output file, directory, or `-` for stdout. Defaults to the input file's directory; the generated filename depends on the command and output context. |
 | `--out-template=pattern`         | The pattern to construct the output file path. |
 | `--force`                        | Force overwrite of existing output files. |
+| `--[no-]bom`                     | Include UTF-8 BOM when writing CSV files. Use `--no-bom` to disable or `--bom` to force on stdout. |
 
 #### Filename template patterns
 

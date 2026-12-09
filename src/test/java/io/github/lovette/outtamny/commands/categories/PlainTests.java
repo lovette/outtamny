@@ -2,9 +2,9 @@ package io.github.lovette.outtamny.commands.categories;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.lovette.outtamny.commands.CommandTestBase;
 import io.github.lovette.outtamny.mnyobject.MnyCategory;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,7 +24,7 @@ public class PlainTests extends CategoriesCommandTestBase {
         assertThat(stderr()).startsWith("Exporting categories").containsIgnoringNewLines(fileName);
         assertThat(listOutDirContents()).containsOnly(fileName);
 
-        List<String> lines = Files.readAllLines(file);
+        List<String> lines = CommandTestBase.readAllLines(file);
         assertThat(lines).hasSize(63);
         assertThat(lines.get(0)).doesNotMatch("\\d+");
     }
@@ -40,7 +40,7 @@ public class PlainTests extends CategoriesCommandTestBase {
         assertThat(stderr()).startsWith("Exporting categories").containsIgnoringNewLines(fileName);
         assertThat(listOutDirContents()).containsOnly(fileName);
 
-        List<String> lines = Files.readAllLines(file);
+        List<String> lines = CommandTestBase.readAllLines(file);
         assertThat(lines).hasSize(63);
         assertThat(lines.get(0)).matches("\\d+");
     }
@@ -56,7 +56,7 @@ public class PlainTests extends CategoriesCommandTestBase {
         assertThat(stderr()).startsWith("Exporting categories").containsIgnoringNewLines(fileName);
         assertThat(listOutDirContents()).containsOnly(fileName);
 
-        List<String> lines = Files.readAllLines(file);
+        List<String> lines = CommandTestBase.readAllLines(file);
         assertThat(lines).hasSize(63);
         assertThat(lines.get(0)).doesNotMatch("\\d+");
     }

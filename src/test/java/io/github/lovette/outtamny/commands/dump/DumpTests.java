@@ -2,8 +2,8 @@ package io.github.lovette.outtamny.commands.dump;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.lovette.outtamny.commands.CommandTestBase;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -125,7 +125,7 @@ public class DumpTests extends DumpCommandTestBase {
         assertThat(listOutDirContents()).containsOnly("ACCT.csv");
         assertThat(csv).isRegularFile();
 
-        List<String> lines = Files.readAllLines(csv);
+        List<String> lines = CommandTestBase.readAllLines(csv);
 
         assertThat(lines).hasSize(24);
         assertThat(lines.get(0)).startsWith("hacct,");
@@ -142,7 +142,7 @@ public class DumpTests extends DumpCommandTestBase {
         assertThat(listOutDirContents()).containsOnly("PAY.json");
         assertThat(json).isRegularFile();
 
-        List<String> lines = Files.readAllLines(json);
+        List<String> lines = CommandTestBase.readAllLines(json);
 
         assertThat(lines).hasSize(6931);
         assertThat(lines.get(0)).startsWith("[ {");
@@ -160,7 +160,7 @@ public class DumpTests extends DumpCommandTestBase {
         assertThat(listOutDirContents()).containsOnly("ACCT.jsonl");
         assertThat(jsonl).isRegularFile();
 
-        List<String> lines = Files.readAllLines(jsonl);
+        List<String> lines = CommandTestBase.readAllLines(jsonl);
 
         assertThat(lines).hasSize(23);
         assertThat(lines.get(0)).startsWith("{\"hacct\":").endsWith("}");

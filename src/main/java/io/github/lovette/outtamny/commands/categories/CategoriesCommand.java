@@ -456,7 +456,7 @@ public class CategoriesCommand extends SubcommandBase
         Map<String, String> outputFields = getOutputFields(pivotFields);
 
         if (outPath.isStdout()) {
-            outputCollection(cmdOptions.outputFormat, stdOut(), categories, outputFields);
+            outputCollection(cmdOptions.outputFormat, stdOut(), categories, outputFields, mny.getIncludeBom());
         } else {
             Path path = outPath.toAbsolutePath();
 
@@ -464,7 +464,7 @@ public class CategoriesCommand extends SubcommandBase
                 logger.info("Exporting categories to '{}'.", path);
             }
 
-            outputCollection(cmdOptions.outputFormat, path, categories, outputFields);
+            outputCollection(cmdOptions.outputFormat, path, categories, outputFields, mny.getIncludeBom());
         }
     }
 

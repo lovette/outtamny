@@ -5,10 +5,10 @@ import static io.github.lovette.outtamny.commands.ExportableTests.sumJsonField;
 import static io.github.lovette.outtamny.commands.ExportableTests.sumJsonlField;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.lovette.outtamny.commands.CommandTestBase;
 import io.github.lovette.outtamny.commands.OutputFields;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
@@ -367,7 +367,7 @@ public class AccountBalanceTests extends LedgerCommandTestBase {
 
         assertTestAccountBalance(
                 contentType,
-                Files.readString(outPath),
+                CommandTestBase.readString(outPath),
                 accountId,
                 expectedLineCount,
                 expectedSumOfAmount,

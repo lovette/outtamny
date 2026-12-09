@@ -444,7 +444,7 @@ public class PayeesCommand extends SubcommandBase
         Map<String, String> outputFields = getOutputFields(pivotFields);
 
         if (outPath.isStdout()) {
-            outputCollection(cmdOptions.outputFormat, stdOut(), payees, outputFields);
+            outputCollection(cmdOptions.outputFormat, stdOut(), payees, outputFields, mny.getIncludeBom());
         } else {
             Path path = outPath.toAbsolutePath();
 
@@ -452,7 +452,7 @@ public class PayeesCommand extends SubcommandBase
                 logger.info("Exporting payees to '{}'.", path);
             }
 
-            outputCollection(cmdOptions.outputFormat, path, payees, outputFields);
+            outputCollection(cmdOptions.outputFormat, path, payees, outputFields, mny.getIncludeBom());
         }
     }
 

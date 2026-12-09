@@ -4,9 +4,9 @@ import static io.github.lovette.outtamny.commands.ExportableTests.readCsvRows;
 import static io.github.lovette.outtamny.commands.ExportableTests.readJsonRows;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.lovette.outtamny.commands.CommandTestBase;
 import io.github.lovette.outtamny.commands.OutputFields;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +57,7 @@ public class PartitionByNoneTests extends PayeesCommandTestBase {
         assertThat(stderr()).startsWith("Exporting payees");
         assertThat(listOutDirContents()).containsOnly(outPath.getFileName().toString());
 
-        List<String> lines = Files.readAllLines(outPath);
+        List<String> lines = CommandTestBase.readAllLines(outPath);
         assertThat(lines).hasSize(53);
         assertThat(lines.get(0))
                 .startsWith(OutputFields.csv(OutputFields.Payee.NAME) + ",")

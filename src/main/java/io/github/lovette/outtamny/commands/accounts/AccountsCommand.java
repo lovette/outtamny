@@ -275,7 +275,7 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
         Map<String, String> outputColumns = getOutputFields(opts);
 
         if (outDirOrFilePath.isStdout()) {
-            outputCollection(cmdOptions.outputFormat, stdOut(), accts, outputColumns);
+            outputCollection(cmdOptions.outputFormat, stdOut(), accts, outputColumns, mny.getIncludeBom());
         } else {
             Path outPath = outDirOrFilePath.toAbsolutePath();
 
@@ -283,7 +283,7 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
                 logger.info("Exporting summary to '{}'.", outPath);
             }
 
-            outputCollection(cmdOptions.outputFormat, outPath, accts, outputColumns);
+            outputCollection(cmdOptions.outputFormat, outPath, accts, outputColumns, mny.getIncludeBom());
         }
     }
 

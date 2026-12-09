@@ -156,10 +156,11 @@ public interface ExportableCommand {
             OutputFormat outputFormat,
             Path outPath,
             Collection<? extends MnyObject> objs,
-            Map<String, String> outputColumns)
+            Map<String, String> outputColumns,
+            boolean includeBom)
             throws IOException {
 
-        outputCollection(outputFormat, outPath, objs.stream(), outputColumns);
+        outputCollection(outputFormat, outPath, objs.stream(), outputColumns, includeBom);
     }
 
     /**
@@ -174,11 +175,12 @@ public interface ExportableCommand {
             OutputFormat outputFormat,
             Path outPath,
             Stream<? extends MnyObject> objs,
-            Map<String, String> outputColumns)
+            Map<String, String> outputColumns,
+            boolean includeBom)
             throws IOException {
 
         try (Writer fileWriter = Files.newBufferedWriter(outPath)) {
-            writeObjects(outputFormat, false, objs, fileWriter, outputColumns);
+            writeObjects(outputFormat, false, objs, fileWriter, outputColumns, includeBom);
         }
     }
 
@@ -195,9 +197,11 @@ public interface ExportableCommand {
             OutputFormat outputFormat,
             PrintWriter writer,
             Stream<? extends MnyObject> objs,
-            Map<String, String> outputColumns) {
+            Map<String, String> outputColumns,
+            boolean includeBom)
+            throws IOException {
 
-        writeObjects(outputFormat, true, objs, writer, outputColumns);
+        writeObjects(outputFormat, true, objs, writer, outputColumns, includeBom);
 
         if (outputFormat == OutputFormat.JSON || outputFormat == OutputFormat.JSONL) {
             writer.println();
@@ -217,9 +221,11 @@ public interface ExportableCommand {
             OutputFormat outputFormat,
             PrintWriter writer,
             Collection<? extends MnyObject> objs,
-            Map<String, String> outputColumns) {
+            Map<String, String> outputColumns,
+            boolean includeBom)
+            throws IOException {
 
-        outputCollection(outputFormat, writer, objs.stream(), outputColumns);
+        outputCollection(outputFormat, writer, objs.stream(), outputColumns, includeBom);
     }
 
     /**
@@ -236,8 +242,13 @@ public interface ExportableCommand {
             boolean isStdout,
             Stream<? extends MnyObject> objs,
             Writer out,
-            Map<String, String> outputColumns) {
+            Map<String, String> outputColumns,
+            boolean includeBom)
+            throws IOException {
 
+        if (outputFormat == OutputFormat.CSV && includeBom) {
+            out.write('\uFEFF');
+        }
         try (SequenceWriter w = getExportWriter(outputFormat, isStdout, out, outputColumns)) {
             objs.forEach(w::write);
         }
@@ -257,8 +268,10 @@ public interface ExportableCommand {
             boolean isStdout,
             Collection<? extends MnyObject> objs,
             Writer out,
-            Map<String, String> outputColumns) {
+            Map<String, String> outputColumns,
+            boolean includeBom)
+            throws IOException {
 
-        writeObjects(outputFormat, isStdout, objs.stream(), out, outputColumns);
+        writeObjects(outputFormat, isStdout, objs.stream(), out, outputColumns, includeBom);
     }
 }

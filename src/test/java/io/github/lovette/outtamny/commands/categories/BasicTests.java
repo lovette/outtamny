@@ -101,6 +101,15 @@ public class BasicTests extends CategoriesCommandTestBase {
 
     @Test
     @DisplayName("categories --out - --fields categoryId")
+    void testCategoriesStdoutWith1FieldWithBom() {
+        executeCategoriesCommand(OUT_STDOUT, "--fields", "categoryId", "--bom");
+
+        String out = stdout();
+        assertThat(out).startsWith("\uFEFF");
+    }
+
+    @Test
+    @DisplayName("categories --out - --fields categoryId")
     void testCategoriesStdoutWith1Field() {
         executeCategoriesCommand(OUT_STDOUT, "--fields", "categoryId");
 

@@ -2,6 +2,7 @@ package io.github.lovette.outtamny.commands;
 
 import io.github.lovette.outtamny.AppTestBase;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -105,5 +106,36 @@ public class CommandTestBase extends AppTestBase {
         dirFilesAndDirs.sort(null);
 
         return dirFilesAndDirs;
+    }
+
+    /**
+     * Reads all lines from the specified file, stripping the BOM if present.
+     *
+     * @param path the path to the file
+     * @return a list of lines from the file, with the BOM removed from the first line if it was present
+     * @throws IOException if an I/O error occurs
+     */
+    public static List<String> readAllLines(Path path) throws IOException {
+        List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+        String firstList = lines.getFirst();
+        if (!lines.isEmpty() && firstList.startsWith("\uFEFF")) {
+            lines.set(0, firstList.substring(1));
+        }
+        return lines;
+    }
+
+    /**
+     * Reads the contents of the specified file as a string, stripping the BOM if present.
+     *
+     * @param path the path to the file
+     * @return the contents of the file as a string, with the BOM removed if it was present
+     * @throws IOException if an I/O error occurs
+     */
+    public static String readString(Path path) throws IOException {
+        String content = Files.readString(path, StandardCharsets.UTF_8);
+        if (content.startsWith("\uFEFF")) {
+            return content.substring(1);
+        }
+        return content;
     }
 }

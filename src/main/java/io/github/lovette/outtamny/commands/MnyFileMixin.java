@@ -19,6 +19,7 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.ParameterException;
 import picocli.CommandLine.Parameters;
+import picocli.CommandLine.ParseResult;
 import picocli.CommandLine.Spec;
 
 public class MnyFileMixin {
@@ -55,6 +56,16 @@ public class MnyFileMixin {
                 description = "Force overwrite of existing output files.",
                 order = 6)
         private boolean forceOverwrite;
+
+        @Option(
+                names = "--bom",
+                negatable = true,
+                defaultValue = "true",
+                fallbackValue = "true",
+                description =
+                        "Include UTF-8 BOM when writing CSV files Default: ${DEFAULT-VALUE}; use --no-bom to disable or --bom to force on stdout.",
+                order = 8)
+        private boolean includeBom;
     }
 
     @Parameters(index = "0", paramLabel = "MNYFILE", description = "Money data file (.mny).")
@@ -132,6 +143,26 @@ public class MnyFileMixin {
     public OutPath getOutPath() {
         Objects.requireNonNull(outPathResolver);
         return outPathResolver;
+    }
+
+    /**
+     * Returns whether the output should include a BOM (Byte Order Mark).
+     *
+     * @return True if the output should include a BOM, false otherwise.
+     */
+    public boolean getIncludeBom() {
+        Objects.requireNonNull(mixee);
+        Objects.requireNonNull(outputOptions.outDirOrFilePath);
+
+        if (!outputOptions.includeBom) {
+            return false;
+        }
+
+        ParseResult parse = mixee.commandLine().getParseResult();
+        boolean explicitBom = parse.hasMatchedOption("--bom");
+
+        // Don't write BOM to stdout unless explicitly asked to.
+        return explicitBom || !OutPath.isPathStdout(outputOptions.outDirOrFilePath);
     }
 
     /**

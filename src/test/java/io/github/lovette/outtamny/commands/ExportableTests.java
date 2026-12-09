@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.lovette.outtamny.mnyobject.MnyPayee;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -214,7 +213,7 @@ public interface ExportableTests {
      * @throws JacksonException if an error occurs while parsing JSON
      */
     public static BigDecimal sumJsonField(Path jsonFile, String fieldName) throws IOException {
-        return sumJsonField(Files.readString(jsonFile), fieldName);
+        return sumJsonField(CommandTestBase.readString(jsonFile), fieldName);
     }
 
     /**
@@ -227,7 +226,7 @@ public interface ExportableTests {
      * @throws JacksonException if an error occurs while parsing JSON
      */
     public static BigDecimal sumJsonlField(Path jsonFile, String fieldName) throws IOException {
-        return sumJsonlField(Files.readString(jsonFile), fieldName);
+        return sumJsonlField(CommandTestBase.readString(jsonFile), fieldName);
     }
 
     /**
@@ -240,7 +239,7 @@ public interface ExportableTests {
      * @throws JacksonException if an error occurs while parsing CSV
      */
     public static BigDecimal sumCsvColumn(Path csvFile, String columnName) throws IOException {
-        return sumCsvColumn(Files.readString(csvFile), columnName);
+        return sumCsvColumn(CommandTestBase.readString(csvFile), columnName);
     }
 
     /**
@@ -275,7 +274,7 @@ public interface ExportableTests {
      * @throws IOException if an error occurs while reading the file
      */
     public static List<Map<String, String>> readCsvRows(Path csvPath) throws IOException {
-        return readCsvRows(Files.readString(csvPath));
+        return readCsvRows(CommandTestBase.readString(csvPath));
     }
 
     /**
@@ -328,7 +327,7 @@ public interface ExportableTests {
      * @throws IOException if an error occurs while reading the file
      */
     public static List<JsonNode> readJsonRows(Path jsonPath) throws IOException {
-        return readJsonRows(Files.readString(jsonPath));
+        return readJsonRows(CommandTestBase.readString(jsonPath));
     }
 
     /**
