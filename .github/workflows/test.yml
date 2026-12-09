@@ -1,6 +1,8 @@
 # Runs unit tests with a matrix of Java versions.
 
 name: Java unit tests
+permissions:
+  contents: read
 
 on:
   # Allow triggering manually from GitHub UI.

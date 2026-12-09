@@ -2,6 +2,8 @@
 # https://github.com/lovette/outtamny/releases
 
 name: Test and release Java JAR
+permissions:
+  contents: read
 
 on:
   # Allow triggering manually from GitHub UI.
