@@ -37,7 +37,7 @@ public class MnyFileMixin {
                 names = {"-o", "--out"},
                 paramLabel = "DIRECTORY|FILE|-",
                 description =
-                        "The file name or directory to write, or '-' for stdout. Defaults to MNYFILE's directory and table name.",
+                        "Output file, directory, or '-' for stdout. Defaults to the input file's directory; the generated filename depends on the command and output context.",
                 order = 2)
         @Nullable
         private Path outDirOrFilePath;
