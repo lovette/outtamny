@@ -11,6 +11,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.OutputStreamAppender;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.lovette.outtamny.SharedUtils.Verbosity;
+import io.github.lovette.outtamny.commands.accounts.AccountsCommand;
 import io.github.lovette.outtamny.commands.dump.DumpCommand;
 import io.github.lovette.outtamny.commands.ledger.LedgerCommand;
 import io.github.lovette.outtamny.commands.schema.SchemaCommand;
@@ -51,6 +52,7 @@ import picocli.CommandLine.UnmatchedArgumentException;
         description = "Gets your financial data outta a Microsoft Money data file.",
         subcommands = {
             LedgerCommand.class,
+            AccountsCommand.class,
             SchemaCommand.class,
             TablesCommand.class,
             DumpCommand.class,
