@@ -154,6 +154,7 @@ Filters control which transactions or accounts are included in the output.
 | `--to`, `--until=datespec`           | Filter transactions up to this date (inclusive). Format: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`. |
 | `--in`, `--date=datespec`            | Filter transactions on this date or period. Format: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`. |
 | `--cat`, `--category=name[,name...]` | Limit transactions to given category, formatted as `TYPE:CATEGORY:SUBCATEGORY`. Can be specified multiple times. Prefix with `!` to exclude categories. |
+| `--pay`, `--payee=name[,name...]`    | Limit transactions to given payee. Can be specified multiple times. Prefix with `!` to exclude payees. |
 | `--flow=flow`                        | Limit transactions to inflow/credits or outflow/debits. Valid values: `net`, `inflow`, `outflow`, `credits`, `debits`. |
 
 ### Password Options

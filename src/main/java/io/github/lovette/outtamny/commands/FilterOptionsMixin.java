@@ -11,6 +11,7 @@ import io.github.lovette.outtamny.mnyobject.MnyAccount;
 import io.github.lovette.outtamny.mnyobject.MnyAccountType;
 import io.github.lovette.outtamny.mnyobject.MnyCategory;
 import io.github.lovette.outtamny.mnyobject.MnyFile;
+import io.github.lovette.outtamny.mnyobject.MnyPayee;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -141,12 +142,22 @@ public class FilterOptionsMixin {
         private Set<String> filterCategories = new HashSet<>();
 
         @Option(
+                names = {"--payee", "--pay"},
+                paramLabel = "name",
+                description =
+                        "Limit transactions to given payee. Can be specified multiple times. Prefix with '!' to exclude payees.",
+                split = ",",
+                converter = SubcommandBase.TrimmingConverter.class, // Trim whitespace from split values
+                order = 18)
+        private Set<String> filterPayees = new HashSet<>();
+
+        @Option(
                 names = {"--flow"},
                 paramLabel = "flow",
                 description =
                         "Limit transactions to inflow/credits or outflow/debits. Valid values: ${COMPLETION-CANDIDATES}.",
                 completionCandidates = FormatFilterFlow.class,
-                order = 18)
+                order = 20)
         private OutputFilterOptions.FilterFlow filterFlow = OutputFilterOptions.FilterFlow.NET;
     }
 
@@ -486,16 +497,12 @@ public class FilterOptionsMixin {
 
         Collection<MnyCategory> categories = mnyFile.getCategories();
         Set<Integer> categoryIds = HashSet.newHashSet(categories.size());
-        Map<String, List<Integer>> categoryNameToIds = HashMap.newHashMap(categories.size());
         Set<Integer> includeIds = HashSet.newHashSet(filterOptions.filterCategories.size());
         Set<Integer> excludeIds = HashSet.newHashSet(filterOptions.filterCategories.size());
 
-        for (MnyCategory category : mnyFile.getCategories()) {
+        for (MnyCategory category : categories) {
             int hcat = category.getId();
             categoryIds.add(hcat);
-            categoryNameToIds
-                    .computeIfAbsent(category.getName().toLowerCase(), k -> new ArrayList<>())
-                    .add(hcat);
         }
 
         for (String categoryName : filterOptions.filterCategories) {
@@ -621,6 +628,98 @@ public class FilterOptionsMixin {
         opts.setFilterDates(filterOptions.filterDateFromSpec, filterOptions.filterDateToSpec);
         opts.setFilterFields(getFilterFields());
         opts.setFilterCategories(getFilterCategories(mnyFile, true));
+        opts.setFilterPayees(getFilterPayees(mnyFile));
         opts.setFilterFlow(getFilterFlow());
+    }
+
+    /**
+     * Returns the set of filter payee IDs based on the filter options.
+     *
+     * @param mnyFile The Money file instance.
+     * @return The set of filter payee IDs, or null if no filter is applied.
+     */
+    @Nullable
+    public Set<Integer> getFilterPayees(MnyFile mnyFile) {
+        if (filterOptions.filterPayees.isEmpty()) {
+            return null;
+        }
+
+        Collection<MnyPayee> payees = mnyFile.getPayees();
+        Set<Integer> payeeIds = HashSet.newHashSet(payees.size());
+        Map<String, List<Integer>> payeeNameToIds = HashMap.newHashMap(payees.size());
+        Set<Integer> includeIds = HashSet.newHashSet(filterOptions.filterPayees.size());
+        Set<Integer> excludeIds = HashSet.newHashSet(filterOptions.filterPayees.size());
+
+        for (MnyPayee payee : payees) {
+            int hpay = payee.getId();
+            payeeIds.add(hpay);
+            payeeNameToIds
+                    .computeIfAbsent(payee.getName().toLowerCase(), k -> new ArrayList<>())
+                    .add(hpay);
+        }
+
+        for (String payeeName : filterOptions.filterPayees) {
+            if (payeeName.isBlank()) {
+                String err = "There is a problem with '--payee': '%s': %s".formatted(payeeName, "cannot be blank");
+                throw new UserFacingException(err);
+            }
+
+            boolean isNegated = false;
+
+            if (payeeName.startsWith("!")) {
+                payeeName = payeeName.substring(1);
+                isNegated = true;
+            }
+
+            String payeeNameLC = payeeName.toLowerCase();
+            List<Integer> searchIds = payeeNameToIds.get(payeeNameLC);
+
+            if (searchIds == null || searchIds.isEmpty()) {
+                // Prefix match if no exact match is found
+                searchIds = new ArrayList<>();
+                for (Map.Entry<String, List<Integer>> entry : payeeNameToIds.entrySet()) {
+                    if (entry.getKey().startsWith(payeeNameLC)) {
+                        searchIds.addAll(entry.getValue());
+                    }
+                }
+            }
+
+            if (searchIds.isEmpty()) {
+                String err = "There is a problem with '--payee': '%s': %s".formatted(payeeName, "No such payee.");
+                throw new UserFacingException(err);
+            }
+
+            if (searchIds.size() > 1) {
+                List<String> choiceNames = new ArrayList<>(searchIds.size());
+                for (Integer id : searchIds) {
+                    MnyPayee p = mnyFile.getPayee(id);
+                    Objects.requireNonNull(p);
+                    choiceNames.add(p.getName());
+                }
+
+                String choices = String.join("' or '", choiceNames);
+                String err = "There is a problem with '--payee': '%s' is ambiguous. Did you mean: '%s'?"
+                        .formatted(payeeName, choices);
+                throw new UserFacingException(err);
+            }
+
+            MnyPayee foundPayee = mnyFile.getPayee(searchIds.get(0));
+
+            Set<Integer> addToPayeeIds = (isNegated) ? excludeIds : includeIds;
+            addToPayeeIds.add(foundPayee.getId());
+        }
+
+        if (!excludeIds.isEmpty()) {
+            if (includeIds.isEmpty()) {
+                includeIds.addAll(payeeIds);
+            }
+            includeIds.removeAll(excludeIds);
+        }
+
+        if (includeIds.isEmpty()) {
+            throw new UserFacingException("No payees are selected.");
+        }
+
+        return Collections.unmodifiableSet(includeIds);
     }
 }

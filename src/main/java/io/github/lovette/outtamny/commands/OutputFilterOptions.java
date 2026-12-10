@@ -47,6 +47,7 @@ public class OutputFilterOptions extends OutputFieldsOptions {
     private LocalDate filterToDate;
 
     private Set<Integer> filterCategories = Collections.emptySet();
+    private Set<Integer> filterPayees = Collections.emptySet();
     private FilterFlow filterFlow = FilterFlow.NET;
 
     // ------------------------------------------------------------------------
@@ -133,6 +134,24 @@ public class OutputFilterOptions extends OutputFieldsOptions {
     }
 
     /**
+     * Sets the filter payees.
+     *
+     * @param filterPayees The set of payee IDs to filter by, or null to clear the filter.
+     */
+    public void setFilterPayees(@Nullable Set<Integer> filterPayees) {
+        this.filterPayees = (filterPayees != null) ? Collections.unmodifiableSet(filterPayees) : Collections.emptySet();
+    }
+
+    /**
+     * Returns the filter payees.
+     *
+     * @return The set of payee IDs used for filtering, or an empty set if no filter is applied.
+     */
+    public Set<Integer> getFilterPayees() {
+        return filterPayees;
+    }
+
+    /**
      * Sets the filter flow for transactions.
      *
      * @param filterFlow The filter flow to set.
@@ -178,6 +197,9 @@ public class OutputFilterOptions extends OutputFieldsOptions {
         }
         if (!filterCategories.isEmpty()) {
             filter = filter.and(tx -> filterCategories.contains(tx.getCategoryId()));
+        }
+        if (!filterPayees.isEmpty()) {
+            filter = filter.and(tx -> filterPayees.contains(tx.getPayeeId()));
         }
         if (filterFlow != FilterFlow.NET) {
             filter = filter.and(tx -> (filterFlow == FilterFlow.INFLOW) ? tx.isInflow() : !tx.isInflow());
