@@ -5,6 +5,7 @@ import static org.apache.commons.lang3.Validate.validState;
 import io.github.lovette.outtamny.UserFacingException;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -136,17 +137,38 @@ public class OutputFieldsOptions {
         extraFields.forEach(k -> {
             validFieldsKeysLC.put(k.toLowerCase(), k);
         });
-
-        validState(
-                validFieldsKeysLC.size() == numMappings, "Some fields are duplicated between schema and extra fields.");
-
         defaultFields.forEach(k -> {
             validFieldsKeysLC.put(k.toLowerCase(), k);
         });
 
-        validState(
-                validFieldsKeysLC.size() == numMappings,
-                "Default fields contains fields not included in schema or extra fields.");
+        if (validFieldsKeysLC.size() != numMappings) {
+            Set<String> schemaFieldsLC =
+                    new HashSet<>(schemaFields.stream().map(String::toLowerCase).toList());
+            Set<String> extraFieldsLC =
+                    new HashSet<>(extraFields.stream().map(String::toLowerCase).toList());
+            Set<String> defaultFieldsLC = new HashSet<>(
+                    defaultFields.stream().map(String::toLowerCase).toList());
+
+            Set<String> extraOverlap = new HashSet<>(schemaFieldsLC);
+            extraOverlap.retainAll(extraFieldsLC);
+
+            Set<String> defaultMissing = new HashSet<>(defaultFieldsLC);
+            defaultMissing.removeAll(schemaFieldsLC);
+            defaultMissing.removeAll(extraFieldsLC);
+
+            validState(
+                    schemaFields.size() == schemaFieldsLC.size(),
+                    "Schema fields contain duplicates (case-insensitive).");
+            validState(
+                    extraFields.size() == extraFieldsLC.size(), "Extra fields contain duplicates (case-insensitive).");
+            validState(
+                    defaultFields.size() == defaultFieldsLC.size(),
+                    "Default fields contain duplicates (case-insensitive).");
+            validState(extraOverlap.isEmpty(), "Schema and extra fields overlap: " + extraOverlap);
+            validState(
+                    defaultMissing.isEmpty(),
+                    "Default fields contains fields not in schema or extra: " + defaultMissing);
+        }
 
         // User can referenced fields by their JSON label, e.g. 'accountId' becomes 'hacct'.
         jsonFieldLabels.forEach((k, v) -> {
