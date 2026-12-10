@@ -70,6 +70,15 @@ public final class MnyTrnGrfttFlags {
         return hasFlag(Flag.INVESTMENT);
     }
 
+    /**
+     * Returns true if this transaction is an investment transfer (IN/OUT), false otherwise.
+     *
+     * Always assigned to transactions with activity types:
+     * InvestmentActivityType.TRANSFER_IN
+     * InvestmentActivityType.TRANSFER_OUT
+     *
+     * @return True if the transaction is an investment transfer, false otherwise.
+     */
     public boolean isInvestmentXfer() {
         return hasFlag(Flag.INVESTMENT_XFER);
     }

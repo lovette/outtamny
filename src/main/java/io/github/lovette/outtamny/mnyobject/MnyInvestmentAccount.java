@@ -81,9 +81,8 @@ public class MnyInvestmentAccount extends MnyAccount {
         }
 
         Integer hcat = creditInvTrn.getCategoryId();
-        MnyInvestment sec = mnyFile.getObjectById(MnyInvestment.class, creditInvTrn.getInvestmentId());
 
-        String memo = creditInvTrn.describeActivity(sec.getName());
+        String memo = creditInvTrn.describeActivity();
         creditInvTrn.setMemoIfNull(memo);
 
         if (debitTrn instanceof MnyInvestmentTrn debitInvTrn) {
@@ -121,9 +120,8 @@ public class MnyInvestmentAccount extends MnyAccount {
         }
 
         Integer hcat = debitInvTrn.getCategoryId();
-        MnyInvestment sec = mnyFile.getObjectById(MnyInvestment.class, debitInvTrn.getInvestmentId());
+        String memo = debitInvTrn.describeActivity();
 
-        String memo = debitInvTrn.describeActivity(sec.getName());
         debitInvTrn.setMemoIfNull(memo);
 
         if (creditTrn instanceof MnyInvestmentTrn creditInvTrn) {

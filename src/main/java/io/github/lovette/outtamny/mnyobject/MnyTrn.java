@@ -86,6 +86,10 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     public static final String FIELD_INV_ACT_SZ = "szAct";
     public static final String FIELD_INV_PRICE_SZ = "szPrice";
     public static final String FIELD_INV_QTY_SZ = "szQty";
+    public static final String FIELD_INV_SEC_NAME = "szSecFull"; // MnyInvestment
+    public static final String FIELD_INV_SEC_SYMBOL = "szSecSymbol"; // MnyInvestment
+    public static final String FIELD_INV_AMOUNT = "invTotal";
+    public static final String FIELD_INV_AMOUNT_SZ = "szTotal";
     public static final String FIELD_IS_INV_ONLY = "isInvOnly";
     public static final String FIELD_IS_LOAN_PMT = "isLoanPmt";
     public static final String FIELD_IS_PAYSTUB_ITEM = "isPaychkItm";
@@ -131,6 +135,10 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
             FIELD_INV_ACT_SZ,
             FIELD_INV_PRICE_SZ,
             FIELD_INV_QTY_SZ,
+            FIELD_INV_SEC_NAME,
+            FIELD_INV_SEC_SYMBOL,
+            FIELD_INV_AMOUNT_SZ,
+            FIELD_INV_AMOUNT,
             FIELD_IS_INV_ONLY,
             FIELD_IS_LOAN_PMT,
             FIELD_IS_PAYSTUB_ITEM,
@@ -649,8 +657,10 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     public void hideAmount(boolean hide) {
         if (hide) {
             put(FIELD_AMOUNT_SZ, null);
+            put(FIELD_INV_AMOUNT_SZ, null);
         } else {
             put(FIELD_AMOUNT_SZ, get(FIELD_AMOUNT_SZ_HIDE));
+            put(FIELD_INV_AMOUNT_SZ, get(FIELD_AMOUNT_SZ_HIDE));
         }
     }
 
@@ -709,6 +719,29 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
      */
     public boolean isInflow() {
         return getBool(FIELD_INFLOW);
+    }
+
+    /**
+     * Checks if this transaction is a non-cash transaction.
+     *
+     * Non-cash transactions include Add Shares, Remove Shares, Stock Splits, and Transfer Shares,
+     * which adjust share quantity without affecting the cash balance.
+     *
+     * @return True if the transaction is non-cash, false otherwise.
+     * @see affectsCashBalance
+     */
+    public boolean isNonCash() {
+        return false;
+    }
+
+    /**
+     * Checks if this transaction affects the cash balance.
+     *
+     * @return True if the transaction affects the cash balance, false otherwise.
+     * @see isNonCash
+     */
+    public boolean affectsCashBalance() {
+        return !isNonCash();
     }
 
     /**

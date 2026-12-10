@@ -75,16 +75,25 @@ public class MnyInvestment extends MnyObject implements Comparable<MnyInvestment
         return hsec;
     }
 
+    /**
+     * Returns the name of the investment.
+     *
+     * @return The investment name as a string.
+     */
     public String getName() {
         String name = getString(FIELD_NAME_SZ);
         Objects.requireNonNull(name, "Investment '" + FIELD_NAME_SZ + "' is null");
         return name;
     }
 
+    /**
+     * Returns the symbol of the investment.
+     *
+     * @return The investment symbol as a string or empty string if not available.
+     */
     public String getSymbol() {
         String symbol = getString(FIELD_SYMBOL_SZ);
-        Objects.requireNonNull(symbol, "Investment '" + FIELD_SYMBOL_SZ + "' is null");
-        return symbol;
+        return symbol != null ? symbol : "";
     }
 
     // #region Comparable and Object overrides

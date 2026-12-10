@@ -42,8 +42,8 @@ public class MnyInvestmentTrn extends MnyTrn {
         LT_CG_DIST(26, "L-Term CG Dist"),
         REINVEST_ST_CG_DIST(27, "Reinvest S-Term CG Dist"),
         REINVEST_LT_CG_DIST(29, "Reinvest L-Term CG Dist"),
-        TRANSFER_IN(32, "Transfer In"),
-        TRANSFER_OUT(33, "Transfer Out"),
+        TRANSFER_IN(32, "Transfer In"), // See also MnyTrnGrfttFlags.INVESTMENT_XFER
+        TRANSFER_OUT(33, "Transfer Out"), // See also MnyTrnGrfttFlags.INVESTMENT_XFER
         UNIDENTIFIED(99, "Other activity"); // Exercise & Sell?
 
         private final int act; // TRN.act
@@ -125,6 +125,11 @@ public class MnyInvestmentTrn extends MnyTrn {
 
         put(FIELD_INV_ACT_SZ, getActivityType().getName());
 
+        // We duplicate FIELD_AMOUNT so investment account ledger
+        // output fields can be labeled "total" instead of "amount".
+        put(FIELD_INV_AMOUNT, get(FIELD_AMOUNT));
+        put(FIELD_INV_AMOUNT_SZ, get(FIELD_AMOUNT_SZ));
+
         if (qty != null) {
             put(FIELD_INV_QTY_SZ, formatQty(qty));
         }
@@ -194,6 +199,28 @@ public class MnyInvestmentTrn extends MnyTrn {
     }
 
     /**
+     * Returns the name of the investment associated with this transaction.
+     *
+     * @return The investment name as a string.
+     */
+    public String getInvestmentName() {
+        String name = getString(FIELD_INV_SEC_NAME);
+        Objects.requireNonNull(name);
+        return name;
+    }
+
+    /**
+     * Returns the symbol of the investment associated with this transaction.
+     *
+     * @return The investment symbol as a string.
+     */
+    public String getInvestmentSymbol() {
+        String symbol = getString(FIELD_INV_SEC_SYMBOL);
+        Objects.requireNonNull(symbol);
+        return symbol;
+    }
+
+    /**
      * Returns the investment activity for this transaction.
      *
      * @return The investment activity as an InvAct enum value.
@@ -217,18 +244,28 @@ public class MnyInvestmentTrn extends MnyTrn {
     }
 
     /**
+     * Sets the investment associated with this transaction.
+     *
+     * @param sec The MnyInvestment object to associate with this transaction.
+     */
+    public void setInvestment(MnyInvestment sec) {
+        validState(sec.getId() == getInvestmentId(), "TRN(%d): Investment ID mismatch", getId());
+        put(FIELD_INV_SEC_NAME, sec.getName());
+        put(FIELD_INV_SEC_SYMBOL, sec.getSymbol());
+    }
+
+    /**
      * Returns a descriptive string for the investment activity formatted as: "Buy : Investment QTY @ PRICE".
      * Quantity and price will not be included if unavailable.
      *
-     * @param investmentName The name of the investment.
      * @return A descriptive string for the investment activity.
      */
-    public String describeActivity(String investmentName) {
+    public String describeActivity() {
         InvestmentActivityType act = getActivityType();
         BigDecimal price = getDecimal(FIELD_PRICE);
         BigDecimal qty = getDecimal(FIELD_QTY);
 
-        String desc = "%s : %s".formatted(act.getName(), investmentName);
+        String desc = "%s : %s".formatted(act.getName(), getInvestmentName());
 
         if (qty != null && qty.compareTo(BigDecimal.ZERO) != 0) {
             desc = "%s %s".formatted(desc, formatQty(qty));
@@ -258,5 +295,13 @@ public class MnyInvestmentTrn extends MnyTrn {
      */
     public String formatQty(BigDecimal qty) {
         return QTY_FORMAT.format(qty);
+    }
+
+    @Override
+    public boolean isNonCash() {
+        return switch (getActivityType()) {
+            case ADD_SHARES, REMOVE_SHARES, TRANSFER_IN, TRANSFER_OUT -> true;
+            default -> isInvestmentXfer();
+        };
     }
 }

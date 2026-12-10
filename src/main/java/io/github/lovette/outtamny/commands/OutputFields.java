@@ -54,6 +54,11 @@ public final class OutputFields {
         public static final String DATE_SZ = "date";
         public static final String MEMO = "memo";
         public static final String CATEGORY_FULLNAME = "category";
+        public static final String INV_NAME = "investment";
+        public static final String INV_ACT_SZ = "activity";
+        public static final String INV_QTY_SZ = "quantity";
+        public static final String INV_PRICE_SZ = "price";
+        public static final String INV_AMOUNT_SZ = "total"; // AMOUNT with different label
 
         private Trn() {}
     }

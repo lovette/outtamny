@@ -516,8 +516,7 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
         validState(!(creditTrn instanceof MnyInvestmentTrn), "Unexpected credit investment transactions");
 
         if (debitTrn instanceof MnyInvestmentTrn debitInvTrn) {
-            MnyInvestment sec = mnyFile.getObjectById(MnyInvestment.class, debitInvTrn.getInvestmentId());
-            String memo = debitInvTrn.describeActivity(sec.getName());
+            String memo = debitInvTrn.describeActivity();
             creditTrn.setMemoIfNull(memo);
 
             hcat = debitInvTrn.getCategoryId();
@@ -557,8 +556,7 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
         validState(!(debitTrn instanceof MnyInvestmentTrn), "Unexpected debit investment transactions");
 
         if (creditTrn instanceof MnyInvestmentTrn creditInvTrn) {
-            MnyInvestment sec = mnyFile.getObjectById(MnyInvestment.class, creditInvTrn.getInvestmentId());
-            String memo = creditInvTrn.describeActivity(sec.getName());
+            String memo = creditInvTrn.describeActivity();
             debitTrn.setMemoIfNull(memo);
 
             hcat = creditInvTrn.getCategoryId();

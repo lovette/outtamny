@@ -406,9 +406,16 @@ public class MnyFile implements IMnyFile {
             }
 
             if (acct instanceof MnyInvestmentAccount acctInv) {
+                if (!(trn instanceof MnyInvestmentTrn trnInv)) {
+                    throw new IllegalStateException(
+                            String.format("TRN(%d): Transaction is not an instance of MnyInvestmentTrn", trn.getId()));
+                }
+
                 Integer hsec = row.getInt(MnyTrn.FIELD_HSEC);
                 Objects.requireNonNull(hsec);
                 MnyInvestment sec = getInvestment(hsec);
+
+                trnInv.setInvestment(sec);
                 acctInv.addInvestment(sec);
                 sec.addTrn(hacct, htrn);
             }

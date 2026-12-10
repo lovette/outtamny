@@ -12,6 +12,7 @@ import io.github.lovette.outtamny.commands.OutPath;
 import io.github.lovette.outtamny.commands.OutputFields;
 import io.github.lovette.outtamny.commands.SubcommandBase;
 import io.github.lovette.outtamny.mnyobject.MnyAccount;
+import io.github.lovette.outtamny.mnyobject.MnyAccountType;
 import io.github.lovette.outtamny.mnyobject.MnyFile;
 import io.github.lovette.outtamny.mnyobject.MnyObject;
 import io.github.lovette.outtamny.mnyobject.MnyPayee;
@@ -32,8 +33,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -175,10 +178,12 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
 
     public static class LedgerOutputContext {
         public final MnyAccount acct;
+        public final LedgerOutputOptions opts;
         public PrepareResult result;
 
-        public LedgerOutputContext(MnyAccount acct, PrepareResult result) {
+        public LedgerOutputContext(MnyAccount acct, LedgerOutputOptions opts, PrepareResult result) {
             this.acct = acct;
+            this.opts = opts;
             this.result = result;
         }
     }
@@ -201,7 +206,12 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
             Map.entry(MnyTrn.FIELD_MEMO, OutputFields.Trn.MEMO),
             Map.entry(MnyTrn.FIELD_CATEGORYFULL_SZ, OutputFields.Trn.CATEGORY_FULLNAME),
             Map.entry(MnyTrn.FIELD_AMOUNT_SZ, OutputFields.Trn.AMOUNT),
-            Map.entry(MnyTrn.FIELD_BALANCE_AFTER_SZ, OutputFields.Trn.BALANCE));
+            Map.entry(MnyTrn.FIELD_BALANCE_AFTER_SZ, OutputFields.Trn.BALANCE),
+            Map.entry(MnyTrn.FIELD_INV_SEC_NAME, OutputFields.Trn.INV_NAME),
+            Map.entry(MnyTrn.FIELD_INV_ACT_SZ, OutputFields.Trn.INV_ACT_SZ),
+            Map.entry(MnyTrn.FIELD_INV_QTY_SZ, OutputFields.Trn.INV_QTY_SZ),
+            Map.entry(MnyTrn.FIELD_INV_PRICE_SZ, OutputFields.Trn.INV_PRICE_SZ),
+            Map.entry(MnyTrn.FIELD_INV_AMOUNT_SZ, OutputFields.Trn.INV_AMOUNT_SZ));
 
     // Column header labels for CSV output.
     // Map <field, header>
@@ -218,6 +228,17 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
             MnyTrn.FIELD_AMOUNT_SZ,
             MnyTrn.FIELD_BALANCE_AFTER_SZ);
 
+    // Default output columns for investments
+    public static final List<String> DEFAULT_FIELDS_INVESTMENT = List.of(
+            MnyTrn.FIELD_HACCT_SZ,
+            MnyTrn.FIELD_DATE_SZ,
+            MnyTrn.FIELD_INV_SEC_NAME,
+            MnyTrn.FIELD_INV_ACT_SZ,
+            MnyTrn.FIELD_INV_QTY_SZ,
+            MnyTrn.FIELD_INV_PRICE_SZ,
+            MnyTrn.FIELD_INV_AMOUNT_SZ // Same value as FIELD_AMOUNT_SZ
+            );
+
     // ------------------------------------------------------------------------
     // Properties
 
@@ -226,8 +247,8 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
     @Nullable
     MnyFile mnyFile;
 
-    @Nullable
-    LedgerOutputOptions ledgerOptions;
+    boolean combinedLedger; // single output stream with multiple accounts
+    boolean mixedLedger; // output stream contains multiple account types
 
     // ------------------------------------------------------------------------
     // CommandSpec hook
@@ -250,16 +271,6 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
 
         OutPath outDirOrFilePath = mny.getOutPath();
 
-        if (cmdOptions.partitionBy == null) {
-            if (outDirOrFilePath.isStdout()) {
-                cmdOptions.partitionBy = PartitionBy.NONE;
-            } else if (outDirOrFilePath.isDirectory()) {
-                cmdOptions.partitionBy = PartitionBy.ACCOUNT;
-            } else {
-                cmdOptions.partitionBy = PartitionBy.NONE; // output to a single file
-            }
-        }
-
         this.outputFormat = switch (cmdOptions.ledgerOutputFormat) {
             case CSV -> OutputFormat.CSV;
             case JSON -> OutputFormat.JSON;
@@ -268,31 +279,30 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
 
         EnumSet<MnyFile.LoadOption> toLoad = EnumSet.of(MnyFile.LoadOption.TRNS);
 
-        initOutPathTokens(outDirOrFilePath);
-
         try (Database db = openMnyFile(mny.getMnyPath())) {
             mnyFile = mny.load(db, toLoad, invalidStateAction);
 
             Collection<MnyAccount> accts = filters.getAccountsToOutput(mnyFile);
 
-            setDefaultOutputOptions(accts);
+            setAndValidateOutputOptions(outDirOrFilePath, accts);
 
-            validateOutputOption(outDirOrFilePath, accts);
+            Objects.requireNonNull(cmdOptions.partitionBy);
 
-            this.ledgerOptions = createLedgerOptions(accts);
+            // Set tokens *after* default output options.
+            initOutPathTokens(outDirOrFilePath);
 
-            // Split parents don't have a category so when filtering by category
-            // we need to make sure category is shown!
-            if (!ledgerOptions.getFilterCategories().isEmpty()) {
-                this.ledgerOptions.setIncludeSplits(LedgerOutputOptions.IncludeSplitsOpts.ONLY);
-            }
+            LedgerOutputOptions opts = null;
+            Map<Integer, LedgerOutputContext> contexts = LinkedHashMap.newLinkedHashMap(accts.size());
 
             // Iterate through transactions for each account to calculate balances
             // and mark transactions that will be output.
-            Map<Integer, LedgerOutputContext> contexts = LinkedHashMap.newLinkedHashMap(accts.size());
             for (MnyAccount acct : accts) {
-                PrepareResult result = applyLedgerOptions(acct, ledgerOptions);
-                contexts.put(acct.getId(), new LedgerOutputContext(acct, result));
+                if (opts == null || cmdOptions.partitionBy == PartitionBy.ACCOUNT) {
+                    opts = createLedgerOptions(acct);
+                }
+
+                PrepareResult result = applyLedgerOptions(acct, opts);
+                contexts.put(acct.getId(), new LedgerOutputContext(acct, opts, result));
             }
 
             outputLedger(outDirOrFilePath, contexts);
@@ -312,30 +322,30 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
     /**
      * Initializes the output path tokens that can be used in the output file name template.
      *
-     * @param outDirOrFilePath The output directory or file path.
+     * @param outPath The output directory or file path (modified in-place.)
      */
-    private void initOutPathTokens(OutPath outDirOrFilePath) {
+    private void initOutPathTokens(OutPath outPath) {
         Objects.requireNonNull(cmdOptions.partitionBy);
 
-        outDirOrFilePath.addTokens(orderedMapOf(
+        outPath.addTokens(orderedMapOf(
                 Map.entry("ext", EXTENSION_FOR_FORMAT.get(outputFormat)),
                 Map.entry("partition", cmdOptions.partitionBy.name().toLowerCase())));
 
         // These may by set depending on context.
-        outDirOrFilePath.addToken("accountId", null);
-        outDirOrFilePath.addToken("accountName", null);
+        outPath.addToken("accountId", null);
+        outPath.addToken("accountName", null);
 
         // Aliases
-        outDirOrFilePath.addToken("account", "{accountName}");
-        outDirOrFilePath.addToken("partition.account", "{accountName}");
-        outDirOrFilePath.addToken("partition.accountId", "{accountId}");
-        outDirOrFilePath.addToken("partition.accountName", "{accountName}");
-        outDirOrFilePath.addToken("by", "{partition}");
-        outDirOrFilePath.addToken("by.year", "{partition.year}");
-        outDirOrFilePath.addToken("by.month", "{partition.month}");
-        outDirOrFilePath.addToken("by.account", "{accountName}");
-        outDirOrFilePath.addToken("by.accountId", "{accountId}");
-        outDirOrFilePath.addToken("by.accountName", "{accountName}");
+        outPath.addToken("account", "{accountName}");
+        outPath.addToken("partition.account", "{accountName}");
+        outPath.addToken("partition.accountId", "{accountId}");
+        outPath.addToken("partition.accountName", "{accountName}");
+        outPath.addToken("by", "{partition}");
+        outPath.addToken("by.year", "{partition.year}");
+        outPath.addToken("by.month", "{partition.month}");
+        outPath.addToken("by.account", "{accountName}");
+        outPath.addToken("by.accountId", "{accountId}");
+        outPath.addToken("by.accountName", "{accountName}");
     }
 
     /**
@@ -343,32 +353,51 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
      *
      * @param accts The collection of accounts to be output.
      */
-    private void setDefaultOutputOptions(Collection<MnyAccount> accts) {
+    private void setAndValidateOutputOptions(OutPath outPath, Collection<MnyAccount> accts) {
         Objects.requireNonNull(spec);
+
         ParseResult parse = spec.commandLine().getParseResult();
+        Set<MnyAccountType> outputAccountTypes =
+                accts.stream().map(MnyAccount::getAccountType).collect(Collectors.toSet());
+
+        if (cmdOptions.partitionBy == null) {
+            // Set default parition scheme based on the output path and context.
+            if (outPath.isStdout()) {
+                cmdOptions.partitionBy = PartitionBy.NONE;
+            } else if (outPath.isDirectory()) {
+                cmdOptions.partitionBy = PartitionBy.ACCOUNT;
+            } else {
+                cmdOptions.partitionBy = PartitionBy.NONE; // output to a single file
+            }
+        }
+
+        if (accts.size() == 1 && cmdOptions.partitionBy == PartitionBy.NONE) {
+            // With a single account we can switch the partition scheme to
+            // allow options like opening balance and running balance
+            // which are disallowed when output combines multiple accounts.
+            cmdOptions.partitionBy = PartitionBy.ACCOUNT;
+        }
 
         if (accts.size() == 1 || cmdOptions.partitionBy == PartitionBy.ACCOUNT) {
-            boolean openingBalanceOptionSet = parse.hasMatchedOption("--opening-balance");
-            boolean runningBalanceOptionSet = parse.hasMatchedOption("--running-balance");
+            // Each account has its own ledger output.
+            combinedLedger = false;
+            mixedLedger = false;
+        } else {
+            combinedLedger = true;
+            mixedLedger = outputAccountTypes.size() > 1;
+        }
 
-            if (!openingBalanceOptionSet) {
+        if (!combinedLedger) {
+            boolean explicitOpeningBalance = parse.hasMatchedOption("--opening-balance");
+            boolean explicitRunningBalance = parse.hasMatchedOption("--running-balance");
+
+            if (!explicitOpeningBalance) {
                 cmdOptions.includeOpeningBalance = true;
             }
-            if (!runningBalanceOptionSet) {
+            if (!explicitRunningBalance) {
                 cmdOptions.runningBalance = LedgerOutputOptions.RunningBalance.PRIOR;
             }
         }
-    }
-
-    /**
-     * Validate chosen output options.
-     *
-     * @param outDirOrFilePath The output directory or file path.
-     * @param accts The collection of accounts to be output.
-     * @throws UserFacingException If the output options are invalid.
-     */
-    private void validateOutputOption(OutPath outDirOrFilePath, Collection<MnyAccount> accts) {
-        Objects.requireNonNull(cmdOptions.partitionBy);
 
         if (cmdOptions.partitionBy == PartitionBy.NONE) {
             if (accts.size() > 1) {
@@ -382,7 +411,7 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
                 }
             }
         } else {
-            if (accts.size() > 1 && !outDirOrFilePath.isDirectory()) {
+            if (accts.size() > 1 && !outPath.isDirectory()) {
                 throw new UserFacingException(
                         "The selected partition scheme requires a single account or an output directory.");
             }
@@ -393,14 +422,17 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
      * Creates and configures a MnyLedgerOptions instance for transactions.
      *
      * @param mnyFile The Money file.
-     * @param accts The collection of accounts to be output.
+     * @param acct The account for which ledger options are being created.
      * @return A configured MnyLedgerOptions instance for transactions.
      */
-    LedgerOutputOptions createLedgerOptions(Collection<MnyAccount> accts) {
+    LedgerOutputOptions createLedgerOptions(@Nullable MnyAccount acct) {
         Objects.requireNonNull(mnyFile);
 
+        boolean useInvestmentFields = (acct != null && acct.isInvestmentAccount() && !mixedLedger);
+        List<String> outputFields = useInvestmentFields ? DEFAULT_FIELDS_INVESTMENT : DEFAULT_FIELDS;
+
         LedgerOutputOptions opts = new LedgerOutputOptions(
-                DEFAULT_FIELDS, MnyTrn.getSchemaFields(), MnyTrn.getExtraFields(), FIELD_LABELS_JSON);
+                outputFields, MnyTrn.getSchemaFields(), MnyTrn.getExtraFields(), FIELD_LABELS_JSON);
 
         filters.applyFilterOptions(mnyFile, opts);
 
@@ -409,11 +441,17 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
         opts.setIncludeInvAct(cmdOptions.showInvAct);
         opts.setIncludeOpeningBalance(cmdOptions.includeOpeningBalance);
 
-        if (accts.size() == 1 || cmdOptions.partitionBy == PartitionBy.ACCOUNT) {
+        // Split parents don't have a category so when filtering by category
+        // we need to make sure category is shown!
+        if (!opts.getFilterCategories().isEmpty()) {
+            opts.setIncludeSplits(LedgerOutputOptions.IncludeSplitsOpts.ONLY);
+        }
+
+        if (!combinedLedger) {
             // Account name field is not necessary (user can override.)
             opts.removeDefaultField(MnyTrn.FIELD_HACCT_SZ);
         }
-        if (cmdOptions.runningBalance == LedgerOutputOptions.RunningBalance.NONE) {
+        if (opts.getRunningBalance() == LedgerOutputOptions.RunningBalance.NONE) {
             // Balance field is not necessary (user can override.)
             opts.removeDefaultField(MnyTrn.FIELD_BALANCE_AFTER_SZ);
         }
@@ -472,9 +510,11 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
                 // Money does not show "No Payee" in the ledger (as is done in payees report.)
                 trn.hidePayee(true);
             }
-            if (trn.isInvestmentXfer()) {
-                // Share transfers have a $0 amount so hide the amount in the ledger.
-                trn.hideAmount(true);
+
+            if (acct.isInvestmentAccount()) {
+                if (trn.isNonCash()) {
+                    trn.hideAmount(true);
+                }
                 trn.hideBalance(true);
             }
 
@@ -533,27 +573,24 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
     /**
      * Outputs the ledger for the specified accounts to the given output path.
      *
-     * @param outDirOrFilePath The output directory or file path.
+     * @param outPath The output directory or file path.
      * @param contexts The mapping of account IDs to their respective ledger contexts.
      * @throws IOException If an I/O error occurs while writing the output.
      */
-    private void outputLedger(OutPath outDirOrFilePath, Map<Integer, LedgerOutputContext> contexts) throws IOException {
+    private void outputLedger(OutPath outPath, Map<Integer, LedgerOutputContext> contexts) throws IOException {
         Objects.requireNonNull(cmdOptions.partitionBy);
 
-        PartitionBy partition = cmdOptions.partitionBy;
-
-        if (partition == PartitionBy.NONE && contexts.size() == 1) {
-            // With a single account we can allow the inclusion of options like
-            // opening balance and running balance.
-            partition = PartitionBy.ACCOUNT;
-        }
-
-        switch (partition) {
+        switch (cmdOptions.partitionBy) {
             case NONE:
-                outputLedgerPartitionByNone(outDirOrFilePath, contexts);
+                { // When not partitioning, all accounts have the same ledger output options.
+                    LedgerOutputOptions opts = contexts.values().iterator().next().opts;
+                    List<MnyAccount> accts =
+                            contexts.values().stream().map(ctx -> ctx.acct).toList();
+                    outputLedgerPartitionByNone(outPath, accts, opts);
+                }
                 break;
             case ACCOUNT:
-                outputLedgerPartitionByAccount(outDirOrFilePath, contexts);
+                outputLedgerPartitionByAccount(outPath, contexts);
                 break;
         }
     }
@@ -562,34 +599,32 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
      * Outputs the ledger for all account transactions to the given output path.
      * No opening balance transaction will be included at the beginning of the output.
      *
-     * @param outDirOrFilePath The output directory or file path.
-     * @param contexts The mapping of account IDs to their respective ledger contexts.
+     * @param outPath The output directory or file path.
+     * @param accts The collection of accounts whose transactions are to be output.
+     * @param opts The ledger output options to apply.
      * @throws IOException If an I/O error occurs while writing the output.
      */
-    private void outputLedgerPartitionByNone(OutPath outDirOrFilePath, Map<Integer, LedgerOutputContext> contexts)
+    private void outputLedgerPartitionByNone(OutPath outPath, Collection<MnyAccount> accts, LedgerOutputOptions opts)
             throws IOException {
 
-        Objects.requireNonNull(ledgerOptions);
+        Stream<MnyTrn> trns =
+                accts.stream().flatMap(acct -> acct.getTrns().stream()).filter(opts.getStreamPredicate());
 
-        Stream<MnyTrn> trns = contexts.values().stream()
-                .flatMap(ctx -> ctx.acct.getTrns().stream())
-                .filter(ledgerOptions.getStreamPredicate());
-
-        outputToStream(outDirOrFilePath, outputFormat, trns);
+        outputToStream(outPath, outputFormat, trns, getOutputFields(opts));
     }
 
     /**
      * Outputs the ledger for the specified accounts to the given output path.
      *
-     * @param outDirOrFilePath The output directory or file path.
+     * @param outPath The output directory or file path.
      * @param contexts The mapping of account IDs to their respective ledger contexts.
      * @throws IOException If an I/O error occurs while writing the output.
      */
-    private void outputLedgerPartitionByAccount(OutPath outDirOrFilePath, Map<Integer, LedgerOutputContext> contexts)
+    private void outputLedgerPartitionByAccount(OutPath outPath, Map<Integer, LedgerOutputContext> contexts)
             throws IOException {
 
         for (LedgerOutputContext ctx : contexts.values()) {
-            outputAccount(outDirOrFilePath, ctx);
+            outputAccount(outPath, ctx);
         }
     }
 
@@ -597,30 +632,35 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
      * Exports the transactions of a specific account to the output.
      * An optional opening balance transaction may be included at the beginning of the output.
      *
-     * @param outDirOrFilePath The output directory, file path or stdout.
+     * @param outPath The output directory, file path or stdout.
      * @param ctx The context containing ledger options and prepare result.
      * @throws IOException If an I/O error occurs while writing the output.
      */
-    private void outputAccount(OutPath outDirOrFilePath, LedgerOutputContext ctx) throws IOException {
-        Objects.requireNonNull(ledgerOptions);
-
+    private void outputAccount(OutPath outPath, LedgerOutputContext ctx) throws IOException {
         MnyAccount acct = ctx.acct;
+        LedgerOutputOptions opts = ctx.opts;
 
-        outDirOrFilePath.setToken("accountId", acct.getId());
-        outDirOrFilePath.setToken("accountName", acct.getName());
+        boolean includeOpeningBalance = opts.includeOpeningBalance();
+        if (acct.isInvestmentAccount()) {
+            // Investment accounts do not have an opening balance - their cash account does.
+            includeOpeningBalance = false;
+        }
 
-        outDirOrFilePath.setDefaultFileName("{command} {accountName}");
+        outPath.setToken("accountId", acct.getId());
+        outPath.setToken("accountName", acct.getName());
 
-        Stream<MnyTrn> trns = acct.getTrns().stream().filter(ledgerOptions.getStreamPredicate());
+        outPath.setDefaultFileName("{command} {accountName}");
 
-        if (ledgerOptions.includeOpeningBalance()) {
+        Stream<MnyTrn> trns = acct.getTrns().stream().filter(opts.getStreamPredicate());
+
+        if (includeOpeningBalance) {
             MnyTrn trnOpeningBalance = createOpeningBalanceTrn(ctx);
             if (trnOpeningBalance != null) {
                 trns = Stream.concat(Stream.of(trnOpeningBalance), trns);
             }
         }
 
-        outputToStream(outDirOrFilePath, outputFormat, trns);
+        outputToStream(outPath, outputFormat, trns, getOutputFields(opts));
     }
 
     /**
@@ -629,19 +669,20 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
      * @param outputFormat The format in which to output the data.
      * @param outPath The output directory or file path.
      * @param objs The collection of MnyObject objects to output.
+     * @param outputFields The mapping of output fields to use.
      * @throws IOException If an I/O error occurs while writing the output.
      */
-    private void outputToStream(OutPath outDirOrFilePath, OutputFormat outputFormat, Stream<? extends MnyObject> objs)
+    private void outputToStream(
+            OutPath outPath,
+            OutputFormat outputFormat,
+            Stream<? extends MnyObject> objs,
+            Map<String, String> outputFields)
             throws IOException {
 
-        Objects.requireNonNull(ledgerOptions);
-
-        Map<String, String> outputFields = getOutputFields(ledgerOptions);
-
-        if (outDirOrFilePath.isStdout()) {
+        if (outPath.isStdout()) {
             outputCollection(outputFormat, stdOut(), objs, outputFields, mny.getIncludeBom());
         } else {
-            outputToPath(outDirOrFilePath, outputFormat, objs, outputFields);
+            outputToPath(outPath, outputFormat, objs, outputFields);
         }
     }
 
@@ -655,19 +696,19 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
      * @throws IOException If an I/O error occurs while writing the output.
      */
     private void outputToPath(
-            OutPath outDirOrFilePath,
+            OutPath outPath,
             OutputFormat outputFormat,
             Stream<? extends MnyObject> objs,
             Map<String, String> outputFields)
             throws IOException {
 
-        Path outPath = outDirOrFilePath.toAbsolutePath();
+        Path absOutPath = outPath.toAbsolutePath();
 
         if (getVerbosityLevel().isAtLeast(Verbosity.INFO)) {
-            logger.info("Exporting ledger to '{}'.", outPath);
+            logger.info("Exporting ledger to '{}'.", absOutPath);
         }
 
-        outputCollection(outputFormat, outPath, objs, outputFields, mny.getIncludeBom());
+        outputCollection(outputFormat, absOutPath, objs, outputFields, mny.getIncludeBom());
     }
 
     /**
@@ -724,7 +765,7 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
      * @param accts The collection of accounts to process.
      * @throws IOException If an I/O error occurs while writing the debug files.
      */
-    private void writeDebugFiles(OutPath outDirOrFilePath, Collection<MnyAccount> accts) throws IOException {
+    private void writeDebugFiles(OutPath outPath, Collection<MnyAccount> accts) throws IOException {
         Objects.requireNonNull(mnyFile);
 
         // Since we're outputting multiple accounts, add a column with account id
@@ -735,8 +776,8 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
         debugFilterFields.add("+" + MnyTrn.FIELD_HTRN);
         debugFilterFields.add("+" + "debug");
 
-        // Note: Other filters such as categories that 'applyFilterOptions' are not being set.
-        LedgerOutputOptions debugOpts = createLedgerOptions(accts);
+        // Note: Other filters such as categories that 'applyFilterOptions' sets are not being set.
+        LedgerOutputOptions debugOpts = createLedgerOptions(null);
         debugOpts.enableDebugOut();
         debugOpts.setFilterFields(debugFilterFields);
         debugOpts.setFilterDates(filters.getFilterDateFromSpec(), filters.getFilterDateToSpec());
@@ -756,9 +797,9 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
             trnsStream = mnyFile.getTrns().stream();
         }
 
-        outDirOrFilePath.setFileName("debugtrns.csv");
+        outPath.setFileName("debugtrns.csv");
 
-        outputToPath(outDirOrFilePath, OutputFormat.CSV, trnsStream, getOutputFields(debugOpts));
+        outputToPath(outPath, OutputFormat.CSV, trnsStream, getOutputFields(debugOpts));
     }
 
     /**
