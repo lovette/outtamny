@@ -31,6 +31,7 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -176,6 +177,8 @@ public class PayeesCommand extends SubcommandBase
 
     private DecimalFormat decimalFormat = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
 
+    private boolean plainOutput;
+
     @Nullable
     private MnyFile mnyFile;
 
@@ -205,15 +208,25 @@ public class PayeesCommand extends SubcommandBase
         filters.init();
 
         outDirOrFilePath = mny.getOutPath();
+        plainOutput = cmdOptions.outputFormat == OutputFormat.PLAIN;
 
         if (cmdOptions.partitionBy == null) {
             cmdOptions.partitionBy = PayeesPartitionBy.NONE;
         }
 
+        EnumSet<MnyFile.LoadOption> toLoad = EnumSet.of(MnyFile.LoadOption.PAYEES);
+        toLoad.addAll(filters.getLoadOptions());
+
+        if (!plainOutput) {
+            // We can definitely be more targeted about what is loaded, but for now, load balances if
+            // the output format is not a single plain text property.
+            toLoad.add(MnyFile.LoadOption.TRNS);
+        }
+
         initOutPathTokens();
 
         try (Database db = openMnyFile(mny.getMnyPath())) {
-            mnyFile = mny.load(db, invalidStateAction);
+            mnyFile = mny.load(db, toLoad, invalidStateAction);
 
             decimalFormat = mnyFile.getDecimalFormat();
 
@@ -254,7 +267,12 @@ public class PayeesCommand extends SubcommandBase
                 case MONTH -> PivotablePivotBy.MONTH;
             };
 
-            partitionAndPivot(outDirOrFilePath, partitionBy, pivotBy, payeesById, totalsByAccount);
+            if (plainOutput) {
+                // We can simplify the output if only a plain text payee field is output
+                doPlainOutput();
+            } else {
+                partitionAndPivot(outDirOrFilePath, partitionBy, pivotBy, payeesById, totalsByAccount);
+            }
 
         } catch (InvalidCredentialsException _) {
             logger.error("Invalid password for the Money data file.");
@@ -305,7 +323,7 @@ public class PayeesCommand extends SubcommandBase
         Objects.requireNonNull(outputOptions);
         Objects.requireNonNull(outDirOrFilePath);
 
-        if (cmdOptions.outputFormat == OutputFormat.PLAIN) {
+        if (plainOutput) {
             if (cmdOptions.pivotBy != PayeesPivotBy.NONE) {
                 throw new UserFacingException("Plain output format does not support pivoting.");
             }
@@ -338,11 +356,23 @@ public class PayeesCommand extends SubcommandBase
         filters.applyFilterOptions(mnyFile, o);
 
         // Plain text output defaults to a simple list of payees.
-        if (!filters.hasFilterFields() && cmdOptions.outputFormat == OutputFormat.PLAIN) {
+        if (!filters.hasFilterFields() && plainOutput) {
             o.setFilterFields(List.of(MnyPayee.FIELD_NAME_SZ));
         }
 
         return o;
+    }
+
+    /**
+     * Outputs payees using default columns without any transaction rollup, pivoting or partitioning.
+     */
+    private void doPlainOutput() throws IOException {
+        Objects.requireNonNull(outDirOrFilePath);
+
+        Collection<MnyPayee> payees =
+                payeesById.values().stream().filter(c -> !c.isEphemeral()).toList();
+
+        outputPartition(outDirOrFilePath, payees, Collections.emptyMap());
     }
 
     /**

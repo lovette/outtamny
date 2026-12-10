@@ -29,6 +29,7 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -189,6 +190,8 @@ public class CategoriesCommand extends SubcommandBase
 
     private final Set<Integer> parentCategoriesWithTrn = HashSet.newHashSet(5);
 
+    private boolean plainOutput;
+
     // ------------------------------------------------------------------------
     // CommandSpec hook
 
@@ -209,15 +212,25 @@ public class CategoriesCommand extends SubcommandBase
         filters.init();
 
         outDirOrFilePath = mny.getOutPath();
+        plainOutput = cmdOptions.outputFormat == OutputFormat.PLAIN;
 
         if (cmdOptions.partitionBy == null) {
             cmdOptions.partitionBy = CategoriesPartitionBy.NONE;
         }
 
+        EnumSet<MnyFile.LoadOption> toLoad = EnumSet.of(MnyFile.LoadOption.CATEGORIES);
+        toLoad.addAll(filters.getLoadOptions());
+
+        if (!plainOutput) {
+            // We can definitely be more targeted about what is loaded, but for now, load balances if
+            // the output format is not a single plain text property.
+            toLoad.add(MnyFile.LoadOption.TRNS);
+        }
+
         initOutPathTokens();
 
         try (Database db = openMnyFile(mny.getMnyPath())) {
-            mnyFile = mny.load(db, invalidStateAction);
+            mnyFile = mny.load(db, toLoad, invalidStateAction);
 
             decimalFormat = mnyFile.getDecimalFormat();
 
@@ -269,7 +282,12 @@ public class CategoriesCommand extends SubcommandBase
                 case MONTH -> PivotablePivotBy.MONTH;
             };
 
-            partitionAndPivot(outDirOrFilePath, partitionBy, pivotBy, categoriesById, totalsByAccount);
+            if (plainOutput) {
+                // We can simplify the output if only a plain text category field is output
+                doPlainOutput();
+            } else {
+                partitionAndPivot(outDirOrFilePath, partitionBy, pivotBy, categoriesById, totalsByAccount);
+            }
 
         } catch (InvalidCredentialsException _) {
             logger.error("Invalid password for the Money data file.");
@@ -320,7 +338,7 @@ public class CategoriesCommand extends SubcommandBase
         Objects.requireNonNull(outputOptions);
         Objects.requireNonNull(outDirOrFilePath);
 
-        if (cmdOptions.outputFormat == OutputFormat.PLAIN) {
+        if (plainOutput) {
             if (cmdOptions.pivotBy != CategoriesPivotBy.NONE) {
                 throw new UserFacingException("Plain output format does not support pivoting.");
             }
@@ -354,11 +372,23 @@ public class CategoriesCommand extends SubcommandBase
         filters.applyFilterOptions(mnyFile, o);
 
         // Plain text output defaults to a simple list of categories.
-        if (!filters.hasFilterFields() && cmdOptions.outputFormat == OutputFormat.PLAIN) {
+        if (!filters.hasFilterFields() && plainOutput) {
             o.setFilterFields(List.of(MnyCategory.FIELD_QUALIFIED));
         }
 
         return o;
+    }
+
+    /**
+     * Outputs categories using default columns without any transaction rollup, pivoting or partitioning.
+     */
+    private void doPlainOutput() throws IOException {
+        Objects.requireNonNull(outDirOrFilePath);
+
+        Collection<MnyCategory> categories =
+                categoriesById.values().stream().filter(c -> !c.isEphemeral()).toList();
+
+        outputPartition(outDirOrFilePath, categories, Collections.emptyMap());
     }
 
     /**

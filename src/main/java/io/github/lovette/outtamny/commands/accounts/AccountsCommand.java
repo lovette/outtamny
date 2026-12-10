@@ -22,6 +22,7 @@ import java.lang.invoke.MethodHandles;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -120,6 +121,11 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
             LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
 
     // ------------------------------------------------------------------------
+    // Properties
+
+    private boolean plainOutput;
+
+    // ------------------------------------------------------------------------
     // CommandSpec hook
 
     @Spec
@@ -139,12 +145,22 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
         filters.init();
 
         OutPath outDirOrFilePath = mny.getOutPath();
+        plainOutput = cmdOptions.outputFormat == OutputFormat.PLAIN;
+
+        EnumSet<MnyFile.LoadOption> toLoad = EnumSet.of(MnyFile.LoadOption.ACCOUNTS);
+        toLoad.addAll(filters.getLoadOptions());
+
+        if (!plainOutput) {
+            // We can definitely be more targeted about what is loaded, but for now, load balances if
+            // the output format is not a single plain text property.
+            toLoad.add(MnyFile.LoadOption.TRNS);
+        }
 
         // Add valid output path template tokens
         outDirOrFilePath.addTokens(orderedMapOf(Map.entry("ext", EXTENSION_FOR_FORMAT.get(cmdOptions.outputFormat))));
 
         try (Database db = openMnyFile(mny.getMnyPath())) {
-            MnyFile mnyFile = mny.load(db, invalidStateAction);
+            MnyFile mnyFile = mny.load(db, toLoad, invalidStateAction);
 
             Collection<MnyAccount> accts = filters.getAccountsToOutput(mnyFile);
             AccountsOutputOptions opts = createAcctOutputOptions(mnyFile);
@@ -170,8 +186,7 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
      * @throws UserFacingException If the output options are invalid.
      */
     private void validateOutputOption(AccountsOutputOptions opts) {
-        if (cmdOptions.outputFormat == OutputFormat.PLAIN
-                && opts.getOutputFields().size() != 1) {
+        if (plainOutput && opts.getOutputFields().size() != 1) {
             throw new UserFacingException("Plain output format requires exactly one filter field.");
         }
     }
@@ -189,7 +204,7 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
         filters.applyFilterOptions(mnyFile, opts);
 
         // Plain text output defaults to a simple list of account names.
-        if (!filters.hasFilterFields() && cmdOptions.outputFormat == OutputFormat.PLAIN) {
+        if (!filters.hasFilterFields() && plainOutput) {
             opts.setFilterFields(List.of(MnyAccount.FIELD_NAME_SZ));
         }
 

@@ -13,6 +13,7 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.ArgGroup;
 import picocli.CommandLine.Model.CommandSpec;
@@ -114,13 +115,16 @@ public class MnyFileMixin {
      * Loads the MNY file using the specified database.
      *
      * @param db The database to use for loading the MNY file.
+     * @param toLoad The set of load options.
+     * @param invalidStateAction The action to take when an invalid state is encountered.
      * @return The loaded MnyFile instance.
      * @throws IOException If an I/O error occurs during loading.
      */
-    public MnyFile load(Database db, MnyFile.InvalidStateAction invalidStateAction) throws IOException {
+    public MnyFile load(Database db, Set<MnyFile.LoadOption> toLoad, MnyFile.InvalidStateAction invalidStateAction)
+            throws IOException {
         MnyFile mnyFile = new MnyFile(db);
         mnyFile.setInvalidStateAction(invalidStateAction);
-        mnyFile.load();
+        mnyFile.load(toLoad);
         return mnyFile;
     }
 

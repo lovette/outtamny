@@ -214,4 +214,13 @@ public class MnyPayee extends MnyObject implements Comparable<MnyPayee> {
 
         return p;
     }
+
+    /**
+     * Checks if the payee is ephemeral.
+     *
+     * @return True if the payee is ephemeral, false otherwise.
+     */
+    public boolean isEphemeral() {
+        return getBool(FIELD_EPHEMERAL);
+    }
 }

@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -46,6 +47,13 @@ public class MnyFile implements IMnyFile {
         IGNORE,
         WARN,
         FATAL,
+    }
+
+    public enum LoadOption {
+        ACCOUNTS,
+        CATEGORIES,
+        PAYEES,
+        TRNS
     }
 
     // ------------------------------------------------------------------------
@@ -88,6 +96,8 @@ public class MnyFile implements IMnyFile {
     @Nullable
     private MnyCategory unassignedExpenseCategory;
 
+    Set<LoadOption> loadOptions = EnumSet.noneOf(LoadOption.class);
+
     // ------------------------------------------------------------------------
     // Methods
 
@@ -108,9 +118,20 @@ public class MnyFile implements IMnyFile {
     /**
      * Initializes the Money File by loading accounts, payees, categories, and transactions from the database.
      *
+     * @param toLoad The set of load options.
      * @throws IOException
      */
-    public void load() throws IOException {
+    public void load(Set<LoadOption> toLoad) throws IOException {
+        if (toLoad.isEmpty()) {
+            throw new IllegalArgumentException("Error: No load options specified.");
+        }
+        if (toLoad.contains(LoadOption.TRNS)) {
+            // Load everything!
+            loadOptions = EnumSet.allOf(LoadOption.class);
+        } else {
+            loadOptions = Set.copyOf(toLoad);
+        }
+
         MnyAccount.initSchemaFields(db);
         MnyPayee.initSchemaFields(db);
         MnyCategory.initSchemaFields(db);
@@ -134,11 +155,20 @@ public class MnyFile implements IMnyFile {
         MnyTrn.setDateFormat(dateFormatter);
 
         initAccounts();
-        initPayees();
-        initCategories();
-        initBills();
-        initInvs();
-        initTrns();
+
+        if (loadOptions.contains(LoadOption.PAYEES)) {
+            initPayees();
+        }
+
+        if (loadOptions.contains(LoadOption.CATEGORIES)) {
+            initCategories();
+        }
+
+        if (loadOptions.contains(LoadOption.TRNS)) {
+            initBills();
+            initInvs();
+            initTrns();
+        }
 
         // Sort categories again now that we have fully qualified names and transfers.
         MnyObject.resortObjects(categories);
@@ -1212,5 +1242,14 @@ public class MnyFile implements IMnyFile {
      */
     public String formatAmount(BigDecimal amt) {
         return decimalFormat.format(amt);
+    }
+
+    /**
+     * Returns the set of options used to load this file.
+     *
+     * @return A copy of the set of load options.
+     */
+    public Set<LoadOption> getLoadOptions() {
+        return Set.copyOf(loadOptions);
     }
 }

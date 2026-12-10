@@ -565,6 +565,32 @@ public class FilterOptionsMixin {
     }
 
     /**
+     * Returns the set of load options required based on the current filter options.
+     *
+     * @return A set of load options to be used when loading the Money file.
+     */
+    public Set<MnyFile.LoadOption> getLoadOptions() {
+        Set<MnyFile.LoadOption> toLoad = EnumSet.noneOf(MnyFile.LoadOption.class);
+
+        // Always load accounts.
+        toLoad.add(MnyFile.LoadOption.ACCOUNTS);
+
+        if (!filterOptions.filterCategories.isEmpty()) {
+            toLoad.add(MnyFile.LoadOption.CATEGORIES);
+        }
+
+        if (!filterOptions.filterPayees.isEmpty()) {
+            toLoad.add(MnyFile.LoadOption.PAYEES);
+        }
+
+        if (filterOptions.filterDateFromSpec != null || filterOptions.filterDateToSpec != null) {
+            toLoad.add(MnyFile.LoadOption.TRNS);
+        }
+
+        return toLoad;
+    }
+
+    /**
      * Checks if there are any filter fields specified.
      *
      * @return true if there are filter fields, false otherwise.

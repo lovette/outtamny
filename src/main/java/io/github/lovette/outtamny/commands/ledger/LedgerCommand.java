@@ -27,6 +27,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -265,10 +266,12 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
             case JSONL -> OutputFormat.JSONL;
         };
 
+        EnumSet<MnyFile.LoadOption> toLoad = EnumSet.of(MnyFile.LoadOption.TRNS);
+
         initOutPathTokens(outDirOrFilePath);
 
         try (Database db = openMnyFile(mny.getMnyPath())) {
-            mnyFile = mny.load(db, invalidStateAction);
+            mnyFile = mny.load(db, toLoad, invalidStateAction);
 
             Collection<MnyAccount> accts = filters.getAccountsToOutput(mnyFile);
 

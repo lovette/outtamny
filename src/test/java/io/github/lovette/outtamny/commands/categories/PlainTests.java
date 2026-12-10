@@ -25,7 +25,7 @@ public class PlainTests extends CategoriesCommandTestBase {
         assertThat(listOutDirContents()).containsOnly(fileName);
 
         List<String> lines = CommandTestBase.readAllLines(file);
-        assertThat(lines).hasSize(63);
+        assertThat(lines).hasSize(141);
         assertThat(lines.get(0)).doesNotMatch("\\d+");
     }
 
@@ -41,7 +41,7 @@ public class PlainTests extends CategoriesCommandTestBase {
         assertThat(listOutDirContents()).containsOnly(fileName);
 
         List<String> lines = CommandTestBase.readAllLines(file);
-        assertThat(lines).hasSize(63);
+        assertThat(lines).hasSize(141);
         assertThat(lines.get(0)).matches("\\d+");
     }
 
@@ -57,7 +57,7 @@ public class PlainTests extends CategoriesCommandTestBase {
         assertThat(listOutDirContents()).containsOnly(fileName);
 
         List<String> lines = CommandTestBase.readAllLines(file);
-        assertThat(lines).hasSize(63);
+        assertThat(lines).hasSize(141);
         assertThat(lines.get(0)).doesNotMatch("\\d+");
     }
 
