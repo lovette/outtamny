@@ -157,6 +157,8 @@ Filters control which transactions or accounts are included in the output.
 | `--pay`, `--payee=name[,name...]`    | Limit transactions to given payee. Can be specified multiple times. Prefix with `!` to exclude payees. |
 | `--sec`, `--security=name[,name...]` | Limit transactions to given security. Can be specified multiple times. Prefix with `!` to exclude securities. |
 | `--flow=flow`                        | Limit transactions to inflow/credits or outflow/debits. Valid values: `net`, `inflow`, `outflow`, `credits`, `debits`. |
+| `--min-amount`, `--amount-min=amount` | Minimum absolute transaction amount (inclusive). Combine with '--flow' to limit transaction flow direction. |
+| `--max-amount`, `--amount-max=amount` | Maximum absolute transaction amount (inclusive). Combine with '--flow' to limit transaction flow direction. |
 
 ### Password Options
 

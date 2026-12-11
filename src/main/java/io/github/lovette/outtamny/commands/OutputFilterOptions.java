@@ -4,6 +4,7 @@ import static org.apache.commons.lang3.Validate.validState;
 
 import io.github.lovette.outtamny.UserFacingException;
 import io.github.lovette.outtamny.mnyobject.MnyTrn;
+import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.Month;
@@ -45,6 +46,12 @@ public class OutputFilterOptions extends OutputFieldsOptions {
 
     @Nullable
     private LocalDate filterToDate;
+
+    @Nullable
+    BigDecimal filterAmountMin;
+
+    @Nullable
+    BigDecimal filterAmountMax;
 
     private Set<Integer> filterCategories = Collections.emptySet();
     private Set<Integer> filterPayees = Collections.emptySet();
@@ -190,6 +197,37 @@ public class OutputFilterOptions extends OutputFieldsOptions {
     }
 
     /**
+     * Sets the filter minimum and maximum amounts.
+     *
+     * @param minAmt The minimum amount to filter by, or null to clear the filter.
+     * @param maxAmt The maximum amount to filter by, or null to clear the filter.
+     */
+    public void setFilterAmounts(@Nullable BigDecimal minAmt, @Nullable BigDecimal maxAmt) {
+        this.filterAmountMin = minAmt;
+        this.filterAmountMax = maxAmt;
+    }
+
+    /**
+     * Returns the filter minimum amount.
+     *
+     * @return The filter minimum amount, or null if no minimum is set.
+     */
+    @Nullable
+    public BigDecimal getFilterAmountMin() {
+        return filterAmountMin;
+    }
+
+    /**
+     * Returns the filter maximum amount.
+     *
+     * @return The filter maximum amount, or null if no maximum is set.
+     */
+    @Nullable
+    public BigDecimal getFilterAmountMax() {
+        return filterAmountMax;
+    }
+
+    /**
      * Returns the predicate used to filter transaction stream when producing the output.
      *
      * @return The predicate used to stream transactions.
@@ -226,6 +264,12 @@ public class OutputFilterOptions extends OutputFieldsOptions {
         }
         if (filterFlow != FilterFlow.NET) {
             filter = filter.and(tx -> (filterFlow == FilterFlow.INFLOW) ? tx.isInflow() : !tx.isInflow());
+        }
+        if (filterAmountMin != null) {
+            filter = filter.and(tx -> tx.getAmount().abs().compareTo(filterAmountMin) >= 0);
+        }
+        if (filterAmountMax != null) {
+            filter = filter.and(tx -> tx.getAmount().abs().compareTo(filterAmountMax) <= 0);
         }
 
         return filter;

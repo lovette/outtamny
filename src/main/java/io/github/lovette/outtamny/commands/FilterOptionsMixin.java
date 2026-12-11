@@ -13,6 +13,7 @@ import io.github.lovette.outtamny.mnyobject.MnyCategory;
 import io.github.lovette.outtamny.mnyobject.MnyFile;
 import io.github.lovette.outtamny.mnyobject.MnyPayee;
 import io.github.lovette.outtamny.mnyobject.MnySecurity;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -170,6 +171,24 @@ public class FilterOptionsMixin {
                 completionCandidates = FormatFilterFlow.class,
                 order = 22)
         private OutputFilterOptions.FilterFlow filterFlow = OutputFilterOptions.FilterFlow.NET;
+
+        @Option(
+                names = {"--min-amount", "--amount-min"},
+                paramLabel = "amount",
+                description =
+                        "Minimum absolute transaction amount (inclusive). Combine with '--flow' to limit transaction flow direction.",
+                order = 24)
+        @Nullable
+        private BigDecimal filterAmountMin;
+
+        @Option(
+                names = {"--max-amount", "--amount-max"},
+                paramLabel = "amount",
+                description =
+                        "Maximum absolute transaction amount (inclusive). Combine with '--flow' to limit transaction flow direction.",
+                order = 26)
+        @Nullable
+        private BigDecimal filterAmountMax;
     }
 
     // ------------------------------------------------------------------------
@@ -670,6 +689,7 @@ public class FilterOptionsMixin {
         opts.setFilterPayees(getFilterPayees(mnyFile));
         opts.setFilterSecurities(getFilterSecurities(mnyFile));
         opts.setFilterFlow(getFilterFlow());
+        opts.setFilterAmounts(filterOptions.filterAmountMin, filterOptions.filterAmountMax);
     }
 
     /**
