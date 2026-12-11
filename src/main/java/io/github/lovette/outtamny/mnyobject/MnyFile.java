@@ -170,6 +170,7 @@ public class MnyFile implements IMnyFile {
             initBills();
             initSecurities();
             initTrns();
+            initSecurityPrices();
         }
 
         // Sort categories again now that we have fully qualified names and transfers.
@@ -350,12 +351,12 @@ public class MnyFile implements IMnyFile {
         }
 
         postLoadAndValidate(securities);
-
-        initSecurityPrices();
     }
 
     /**
-     * Initializes price updates for each security.
+     * Initializes price updates and splits for each security and associated transactions.
+     *
+     * This *must* be done *after* transactions are loaded.
      *
      * @throws IOException
      */
@@ -371,16 +372,28 @@ public class MnyFile implements IMnyFile {
             MnySecurity sec = securities.get(price.getSecurityId());
             Objects.requireNonNull(sec);
             sec.addPrice(price);
+            prices.put(price.getId(), price);
 
-            Integer hss = price.getSplitId();
-            if (hss != null) {
-                // Join SP with its corresponding SEC_SPLIT
-                Row splitRow = splits.get(hss);
-                Objects.requireNonNull(splitRow);
-                price.putAll(splitRow);
+            Integer hss = price.getStockSplitId();
+            if (hss == null) {
+                continue;
             }
 
-            prices.put(price.getId(), price);
+            // Join SP with its corresponding SEC_SPLIT
+            Row splitRow = splits.get(hss);
+            Objects.requireNonNull(splitRow);
+            price.putAll(splitRow);
+
+            // Mark historical security prices as having been split.
+            sec.markAsBeenSplit(this, price);
+
+            // Mark historical transactions as having been split.
+            for (Integer htrn : sec.getTrnsAsOf(price.getDate())) {
+                MnyInvestmentTrn trn = getInvestmentTrn(htrn);
+                if (trn.affectsCashBalance() && !trn.hasBeenSplit()) {
+                    trn.markAsBeenSplit(price);
+                }
+            }
         }
 
         postLoadAndValidate(prices);
@@ -471,7 +484,7 @@ public class MnyFile implements IMnyFile {
 
                 trnInv.setSecurity(sec);
                 acctInv.addSecurity(sec);
-                sec.addTrn(hacct, htrn);
+                sec.addTrn(hacct, htrn, trnInv.getDate());
             }
 
             trns.put(htrn, trn);
@@ -620,7 +633,7 @@ public class MnyFile implements IMnyFile {
             Integer htrn = row.getInt("htrn");
             Objects.requireNonNull(htrn, "'TRN_INV.htrn' is null");
 
-            MnyInvestmentTrn trn = getTrnInv(htrn);
+            MnyInvestmentTrn trn = getInvestmentTrn(htrn);
             trn.putAll(row); // Apply investment activity properties
         }
     }
@@ -1020,7 +1033,7 @@ public class MnyFile implements IMnyFile {
      * @return The transaction with the specified ID.
      * @throws IllegalStateException if the transaction is not found or is not an investment transaction.
      */
-    public MnyInvestmentTrn getTrnInv(int htrn) {
+    public MnyInvestmentTrn getInvestmentTrn(int htrn) {
         return getObjectById(MnyInvestmentTrn.class, htrn);
     }
 

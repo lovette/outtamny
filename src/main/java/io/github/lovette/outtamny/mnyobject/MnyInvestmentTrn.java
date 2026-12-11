@@ -263,6 +263,32 @@ public class MnyInvestmentTrn extends MnyTrn {
     }
 
     /**
+     * Marks the transaction as having been affected by the specified stock split update.
+     *
+     * @param update The stock split update to apply to this transaction.
+     */
+    public void markAsBeenSplit(MnySecurityPrice update) {
+        validState(affectsCashBalance(), "Investment transaction is noncash and cannot be split");
+        validState(!hasBeenSplit(), "Investment transaction already marked as been split");
+
+        // Append "s" to the security price to indicate it has been split.
+        String price = getString(FIELD_SEC_PRICE_SZ);
+        if (price != null) {
+            put(FIELD_BEEN_SPLIT_HSS, update.getId());
+            put(FIELD_SEC_PRICE_SZ, price + "s");
+        }
+    }
+
+    /**
+     * Returns whether the security price has been affected by a stock split.
+     *
+     * @return True if the security price has been split, false otherwise.
+     */
+    public boolean hasBeenSplit() {
+        return getBool(FIELD_BEEN_SPLIT_HSS);
+    }
+
+    /**
      * Returns a descriptive string for the investment activity formatted as: "Buy : Investment QTY @ PRICE".
      * Quantity and price will not be included if unavailable.
      *
@@ -325,11 +351,14 @@ public class MnyInvestmentTrn extends MnyTrn {
      * shown in an investment account ledger.
      */
     public void setPriceUpdate(MnySecurityPrice sp) {
+        validState(isEphemeral(), "Price update transaction must be ephemeral");
+        validState(isPriceUpdate(), "Transaction must be a price update");
+
         BigDecimal price = sp.getPrice();
         String szPrice;
 
         if (price != null) {
-            szPrice = formatPrice(price);
+            szPrice = sp.formatPrice(PRICE_FORMAT, price);
         } else {
             String post = sp.getString(FIELD_SEC_SPLIT_SHRPOST);
             String pre = sp.getString(FIELD_SEC_SPLIT_SHRPRE);
@@ -342,6 +371,16 @@ public class MnyInvestmentTrn extends MnyTrn {
         put(FIELD_SEC_PRICE_SZ, szPrice);
     }
 
+    /**
+     * Sets the basic details for an investment transaction.
+     *
+     * @param hacct The account ID for the transaction.
+     * @param htrn The transaction ID.
+     * @param dt The date and time of the transaction.
+     * @param sec The security associated with the transaction.
+     * @param act The activity type of the transaction.
+     * @param memo The memo or description for the transaction.
+     */
     public void setTrnBasics(
             int hacct,
             int htrn,

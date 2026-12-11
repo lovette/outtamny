@@ -1,5 +1,7 @@
 package io.github.lovette.outtamny.mnyobject;
 
+import static org.apache.commons.lang3.Validate.validState;
+
 import edu.umd.cs.findbugs.annotations.Nullable;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.spannm.jackcess.Column;
@@ -11,9 +13,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
@@ -37,6 +41,9 @@ public class MnySecurity extends MnyObject implements Comparable<MnySecurity> {
     public static final String FIELD_NAME_SZ = "szFull";
     public static final String FIELD_SYMBOL_SZ = "szSymbol";
 
+    // Extra fields added to hold additional details.
+    public static final String FIELD_SEC_STOCK_SPLIT = "hss";
+
     // Fields from the Money database schema.
     // Initialized by 'initSchemaFields'
     private static List<String> SCHEMA_FIELDS = Collections.emptyList();
@@ -47,9 +54,11 @@ public class MnySecurity extends MnyObject implements Comparable<MnySecurity> {
     // ------------------------------------------------------------------------
     // Properties
 
-    private final Map<Integer, List<Integer>> trnsByAccount = new java.util.HashMap<>();
+    private final Set<Integer> accts = new HashSet<>(); // [MnyInvestmentAccount.hacct]
 
-    private final TreeMap<LocalDate, List<Integer>> prices = new TreeMap<>();
+    private final TreeMap<LocalDate, List<Integer>> trns = new TreeMap<>(); // date -> [MnyInvestmentTrn.htrn]
+
+    private final TreeMap<LocalDate, List<Integer>> prices = new TreeMap<>(); // date -> [MnySecurityPrice.hsp]
 
     // ------------------------------------------------------------------------
     // Methods
@@ -141,9 +150,30 @@ public class MnySecurity extends MnyObject implements Comparable<MnySecurity> {
      *
      * @param hacct The account ID associated with the transaction.
      * @param htrn The transaction ID to add to the investment.
+     * @param dt The date of the transaction.
      */
-    public void addTrn(Integer hacct, Integer htrn) {
-        trnsByAccount.computeIfAbsent(hacct, k -> new java.util.ArrayList<>()).add(htrn);
+    public void addTrn(Integer hacct, Integer htrn, LocalDate dt) {
+        accts.add(hacct);
+        trns.computeIfAbsent(dt, k -> new ArrayList<>()).add(htrn);
+    }
+
+    /**
+     * Returns the set of investment account IDs associated with this security.
+     *
+     * @return An unmodifiable collection of account IDs.
+     */
+    public Set<Integer> getInvestmentAccounts() {
+        return Collections.unmodifiableSet(accts);
+    }
+
+    /**
+     * Returns an iterable of transaction IDs for this security up to and including the specified date.
+     *
+     * @param dt The date up to and including which transactions should be retrieved.
+     * @return An iterable of transaction IDs for this security up to and including the specified date.
+     */
+    public Iterable<Integer> getTrnsAsOf(LocalDate dt) {
+        return trns.headMap(dt, true).values().stream().flatMap(List::stream)::iterator;
     }
 
     /**
@@ -195,6 +225,31 @@ public class MnySecurity extends MnyObject implements Comparable<MnySecurity> {
      */
     public Map<LocalDate, List<Integer>> getPricesAfter(LocalDate dt) {
         return Collections.unmodifiableMap(prices.tailMap(dt, true));
+    }
+
+    /**
+     * Marks historical security prices as having been split as of the specified split date.
+     *
+     * @param mnyFile The MnyFile instance containing the security prices.
+     * @param update The update representing the stock split.
+     */
+    public void markAsBeenSplit(IMnyFile mnyFile, MnySecurityPrice update) {
+        validState(update.isStockSplit(), "Split update must have a valid stock split ID");
+
+        Map<LocalDate, List<Integer>> history = prices.headMap(update.getDate(), true);
+
+        // Mark historical prices as having been split.
+        for (Map.Entry<LocalDate, List<Integer>> entry : history.entrySet()) {
+            List<Integer> hsps = entry.getValue();
+            for (Integer hsp : hsps) {
+                if (hsp != update.getId()) {
+                    MnySecurityPrice hspObj = mnyFile.getObjectById(MnySecurityPrice.class, hsp);
+                    if (!hspObj.isStockSplit() && !hspObj.hasBeenSplit()) {
+                        hspObj.markAsBeenSplit(update.getId());
+                    }
+                }
+            }
+        }
     }
 
     /**

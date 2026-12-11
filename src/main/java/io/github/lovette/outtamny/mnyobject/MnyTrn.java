@@ -69,6 +69,7 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     public static final String FIELD_BALANCE_AFTER_SZ_HIDE = "_" + FIELD_BALANCE_AFTER_SZ;
     public static final String FIELD_BALANCE_PRIOR = "balPrior";
     public static final String FIELD_BALANCE_PRIOR_SZ = "szBalPrior";
+    public static final String FIELD_BEEN_SPLIT_HSS = "beenhss";
     public static final String FIELD_CATEGORYFULL_SZ = "szCategory";
     public static final String FIELD_CHECK_NUM = "num";
     public static final String FIELD_DATE = "date";
@@ -118,6 +119,7 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
             FIELD_BALANCE_AFTER,
             FIELD_BALANCE_PRIOR_SZ,
             FIELD_BALANCE_PRIOR,
+            FIELD_BEEN_SPLIT_HSS,
             FIELD_CATEGORYFULL_SZ,
             FIELD_CHECK_NUM,
             FIELD_DATE_SZ_HIDE,

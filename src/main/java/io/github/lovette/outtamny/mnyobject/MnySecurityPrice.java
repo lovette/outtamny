@@ -8,6 +8,7 @@ import io.github.spannm.jackcess.Database;
 import io.github.spannm.jackcess.Row;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
@@ -41,12 +42,15 @@ public class MnySecurityPrice extends MnyObject implements Comparable<MnySecurit
     public static final String FIELD_PRICE = "dPrice";
     public static final String FIELD_HSS = "hss";
 
+    // Extra fields added to hold additional details.
+    public static final String FIELD_BEEN_SPLIT_HSS = "beenhss";
+
     // Fields from the Money database schema.
     // Initialized by 'initSchemaFields'
     private static List<String> SCHEMA_FIELDS = Collections.emptyList();
 
     // Extra fields added to hold additional details.
-    private static List<String> EXTRA_FIELDS = Collections.emptyList();
+    private static List<String> EXTRA_FIELDS = List.of(FIELD_BEEN_SPLIT_HSS);
 
     // ------------------------------------------------------------------------
     // Methods
@@ -72,10 +76,10 @@ public class MnySecurityPrice extends MnyObject implements Comparable<MnySecurit
 
         if (src == MnySecurityPriceSource.STOCK_SPLIT) {
             // Most fields are NULL
-            validState(getSplitId() != null, "SP(%d) expected to have a split ID", getId());
+            validState(getStockSplitId() != null, "SP(%d) expected to have a split ID", getId());
             validState(price == null, "SP(%d) expected to not have a price", getId());
         } else {
-            validState(getSplitId() == null, "SP(%d) expected to not have a split ID", getId());
+            validState(getStockSplitId() == null, "SP(%d) expected to not have a split ID", getId());
             validState(price != null, "SP(%d) expected to have a price", getId());
         }
     }
@@ -149,13 +153,43 @@ public class MnySecurityPrice extends MnyObject implements Comparable<MnySecurit
     }
 
     /**
-     * Returns the split ID associated with the security.
+     * Returns the stock split ID associated with the security.
      *
      * @return The split ID as an Integer, or null if not a split.
      */
     @Nullable
-    public Integer getSplitId() {
+    public Integer getStockSplitId() {
         return getInt(FIELD_HSS);
+    }
+
+    /**
+     * Returns whether the security price represents a stock split.
+     *
+     * @return True if the security price is a stock split, false otherwise.
+     */
+    public boolean isStockSplit() {
+        return getBool(FIELD_HSS);
+    }
+
+    /**
+     * Returns whether the security price has been affected by a stock split.
+     *
+     * @return True if the security price has been split, false otherwise.
+     */
+    public boolean hasBeenSplit() {
+        return getBool(FIELD_BEEN_SPLIT_HSS);
+    }
+
+    /**
+     * Marks the security price as a stock split with the given split ID.
+     *
+     * @param hss The ID of the stock split to associate with this security price.
+     */
+    public void markAsBeenSplit(Integer hss) {
+        validState(get(FIELD_HSS) == null, "Cannot mark a stock split as having been split");
+        validState(get(FIELD_BEEN_SPLIT_HSS) == null, "Security price already marked as been split");
+
+        put(FIELD_BEEN_SPLIT_HSS, hss);
     }
 
     /**
@@ -199,5 +233,20 @@ public class MnySecurityPrice extends MnyObject implements Comparable<MnySecurit
         Integer src = getInt(FIELD_SRC);
         Objects.requireNonNull(src, "Security '" + FIELD_SRC + "' is null");
         return MnySecurityPriceSource.of(src);
+    }
+
+    /**
+     * Formats the given security price using the specified DecimalFormat.
+     *
+     * @param fmt The DecimalFormat to use for formatting the price.
+     * @param price The security price to format.
+     * @return The formatted price as a String.
+     */
+    public String formatPrice(DecimalFormat fmt, BigDecimal price) {
+        String s = fmt.format(price);
+        if (hasBeenSplit()) {
+            s += "s";
+        }
+        return s;
     }
 }
