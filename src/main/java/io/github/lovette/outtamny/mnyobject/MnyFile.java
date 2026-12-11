@@ -76,7 +76,8 @@ public class MnyFile implements IMnyFile {
     private Map<Integer, MnyCategory> categories = Collections.emptyMap(); // All categories
     private Map<Integer, MnyTrn> trns = Collections.emptyMap(); // All transactions
     private Map<Integer, MnyBill> bills = Collections.emptyMap(); // Recurring bills
-    private Map<Integer, MnyInvestment> investments = Collections.emptyMap(); // Investments
+    private Map<Integer, MnySecurity> securities = Collections.emptyMap(); // Investments
+    private Map<Integer, MnySecurityPrice> prices = Collections.emptyMap(); // Security prices
 
     private int nextHtrn;
     private int nextHpay;
@@ -136,7 +137,8 @@ public class MnyFile implements IMnyFile {
         MnyPayee.initSchemaFields(db);
         MnyCategory.initSchemaFields(db);
         MnyBill.initSchemaFields(db);
-        MnyInvestment.initSchemaFields(db);
+        MnySecurity.initSchemaFields(db);
+        MnySecurityPrice.initSchemaFields(db);
         MnyTrn.initSchemaFields(db);
 
         String pattern = AMT_INCLUDE_SYMBOL ? "$#,##0.00" : "#,##0.00";
@@ -166,7 +168,7 @@ public class MnyFile implements IMnyFile {
 
         if (loadOptions.contains(LoadOption.TRNS)) {
             initBills();
-            initInvs();
+            initSecurities();
             initTrns();
         }
 
@@ -338,16 +340,68 @@ public class MnyFile implements IMnyFile {
      *
      * @throws IOException
      */
-    private void initInvs() throws IOException {
-        List<MnyInvestment> secList = loadTableObjects(db, MnyInvestment.TABLE_NAME, MnyInvestment::new, true);
+    private void initSecurities() throws IOException {
+        List<MnySecurity> secList = loadTableObjects(db, MnySecurity.TABLE_NAME, MnySecurity::new, true);
 
-        investments = LinkedHashMap.newLinkedHashMap(secList.size());
+        securities = LinkedHashMap.newLinkedHashMap(secList.size());
 
-        for (MnyInvestment sec : secList) {
-            investments.put(sec.getId(), sec);
+        for (MnySecurity sec : secList) {
+            securities.put(sec.getId(), sec);
         }
 
-        postLoadAndValidate(investments);
+        postLoadAndValidate(securities);
+
+        initSecurityPrices();
+    }
+
+    /**
+     * Initializes price updates for each security.
+     *
+     * @throws IOException
+     */
+    private void initSecurityPrices() throws IOException {
+        Map<Integer, Row> splits = getSecuritySplits();
+
+        List<MnySecurityPrice> priceList =
+                loadTableObjects(db, MnySecurityPrice.TABLE_NAME, MnySecurityPrice::new, true);
+
+        prices = LinkedHashMap.newLinkedHashMap(priceList.size());
+
+        for (MnySecurityPrice price : priceList) {
+            MnySecurity sec = securities.get(price.getSecurityId());
+            Objects.requireNonNull(sec);
+            sec.addPrice(price);
+
+            Integer hss = price.getSplitId();
+            if (hss != null) {
+                // Join SP with its corresponding SEC_SPLIT
+                Row splitRow = splits.get(hss);
+                Objects.requireNonNull(splitRow);
+                price.putAll(splitRow);
+            }
+
+            prices.put(price.getId(), price);
+        }
+
+        postLoadAndValidate(prices);
+    }
+
+    /**
+     * Retrieves the security splits from the database and maps them by their ID.
+     *
+     * @return A map of security split rows keyed by their ID.
+     * @throws IOException
+     */
+    private Map<Integer, Row> getSecuritySplits() throws IOException {
+        Table table = db.getTable("SEC_SPLIT");
+
+        Map<Integer, Row> rowsById = HashMap.newHashMap(table.getRowCount());
+
+        for (Row row : table) {
+            rowsById.put(row.getInt("hss"), row);
+        }
+
+        return rowsById;
     }
 
     /**
@@ -413,10 +467,10 @@ public class MnyFile implements IMnyFile {
 
                 Integer hsec = row.getInt(MnyTrn.FIELD_HSEC);
                 Objects.requireNonNull(hsec);
-                MnyInvestment sec = getInvestment(hsec);
+                MnySecurity sec = getSecurity(hsec);
 
-                trnInv.setInvestment(sec);
-                acctInv.addInvestment(sec);
+                trnInv.setSecurity(sec);
+                acctInv.addSecurity(sec);
                 sec.addTrn(hacct, htrn);
             }
 
@@ -451,10 +505,10 @@ public class MnyFile implements IMnyFile {
         for (MnyTrn trn : trns.values()) {
             MnyAccount acct = getAccount(trn.getAccountId());
 
-            if (trn.isInvestmentActivity()) {
+            if (trn.isSecurityActivity()) {
                 validState(
                         acct.isInvestmentAccount(),
-                        "TRN(%d): Transaction investment is for a non-investment account",
+                        "TRN(%d): Transaction security is for a non-investment account",
                         trn.getId());
             }
 
@@ -519,7 +573,7 @@ public class MnyFile implements IMnyFile {
             // We want cash-flow direction to determine which account is being credited.
             boolean swap = creditTrn.isDebit();
 
-            if (debitTrn.isInvestmentXfer()) {
+            if (debitTrn.isSecurityXfer()) {
                 if (!(debitTrn instanceof MnyInvestmentTrn debitInvTrn)) {
                     throw new IllegalStateException("TRN_XFER debit transaction should be an investment transaction");
                 }
@@ -530,7 +584,7 @@ public class MnyFile implements IMnyFile {
                 MnyInvestmentTrn.InvestmentActivityType debitAct = debitInvTrn.getActivityType();
                 MnyInvestmentTrn.InvestmentActivityType creditAct = creditInvTrn.getActivityType();
 
-                validState(debitAct != creditAct, "TRN_XFER investment transfer activities should not be the same");
+                validState(debitAct != creditAct, "TRN_XFER security transfer activities should not be the same");
 
                 // Share transfers have a $0 amount so flow is based on the activity type.
                 swap = (creditAct == MnyInvestmentTrn.InvestmentActivityType.TRANSFER_OUT);
@@ -689,11 +743,13 @@ public class MnyFile implements IMnyFile {
             found = categories.get(id);
         } else if (type == MnyBill.class) {
             found = bills.get(id);
-        } else if (type == MnyInvestment.class) {
-            found = investments.get(id);
+        } else if (type == MnySecurity.class) {
+            found = securities.get(id);
         } else if (type == MnyInvestmentAccount.class) {
             found = accounts.get(id);
             validState(found instanceof MnyInvestmentAccount);
+        } else if (type == MnySecurityPrice.class) {
+            found = prices.get(id);
         } else {
             throw new IllegalArgumentException("getObjectById: Unsupported type: " + type.getName());
         }
@@ -729,8 +785,8 @@ public class MnyFile implements IMnyFile {
             return (Collection<T>) Collections.unmodifiableCollection(categories.values());
         } else if (type == MnyBill.class) {
             return (Collection<T>) Collections.unmodifiableCollection(bills.values());
-        } else if (type == MnyInvestment.class) {
-            return (Collection<T>) Collections.unmodifiableCollection(investments.values());
+        } else if (type == MnySecurity.class) {
+            return (Collection<T>) Collections.unmodifiableCollection(securities.values());
         } else if (type == MnyTrn.class) {
             return (Collection<T>) Collections.unmodifiableCollection(trns.values());
         } else {
@@ -784,10 +840,21 @@ public class MnyFile implements IMnyFile {
      *
      * @param hsec The ID of the investment to retrieve.
      * @return The investment with the specified ID.
-     * @throws IllegalStateException if the investment is not found.
+     * @throws IllegalStateException if the security is not found.
      */
-    public MnyInvestment getInvestment(int hsec) {
-        return getObjectById(MnyInvestment.class, hsec);
+    public MnySecurity getSecurity(int hsec) {
+        return getObjectById(MnySecurity.class, hsec);
+    }
+
+    /**
+     * Returns the security price with the specified ID.
+     *
+     * @param hsp The ID of the security price to retrieve.
+     * @return The security price with the specified ID.
+     * @throws IllegalStateException if the security price is not found.
+     */
+    public MnySecurityPrice getSecurityPrice(int hsp) {
+        return getObjectById(MnySecurityPrice.class, hsp);
     }
 
     /**
@@ -1009,8 +1076,8 @@ public class MnyFile implements IMnyFile {
      *
      * @return An unmodifiable collection of all investments.
      */
-    public Collection<MnyInvestment> getInvestments() {
-        return getAllObjects(MnyInvestment.class);
+    public Collection<MnySecurity> getSecurities() {
+        return getAllObjects(MnySecurity.class);
     }
 
     /**
@@ -1101,6 +1168,40 @@ public class MnyFile implements IMnyFile {
             boolean postLoad) {
 
         MnyTrn trn = acct.createTrn(nextHtrn, dt, lHpay, hcat, memo, amount);
+        if (postLoad) {
+            trn.postLoad(this);
+        }
+
+        nextHtrn++;
+
+        return trn;
+    }
+
+    /**
+     * Creates a new investment transaction for an account with given field values.
+     *
+     * If postLoad is true, the returned transaction will be fully initialized after creation.
+     * Otherwise, it will not be fully initialized until after 'postLoad' is called.
+     * Transaction is not added to map of transactions.
+     *
+     * @param acct The investment account.
+     * @param dt The date and time of the transaction.
+     * @param sec The security associated with the transaction.
+     * @param act The type of investment activity.
+     * @param memo The memo for the transaction.
+     * @param postLoad Whether to call postLoad on the transaction after creation.
+     * @return The newly created empty transaction.
+     */
+    public MnyInvestmentTrn createInvestmentTrn(
+            MnyInvestmentAccount acct,
+            LocalDate dt,
+            MnySecurity sec,
+            MnyInvestmentTrn.InvestmentActivityType act,
+            @Nullable String memo,
+            boolean postLoad) {
+
+        MnyInvestmentTrn trn = acct.createTrn(nextHtrn, dt, sec, act, memo);
+        trn.setSecurity(sec);
         if (postLoad) {
             trn.postLoad(this);
         }

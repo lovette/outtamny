@@ -55,7 +55,7 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     public static final String FIELD_HACCT_LINK = "hacctLink";
     public static final String FIELD_HSEC = "hsec";
     public static final String FIELD_HTRN = "htrn";
-    public static final String FIELD_INV_ACT = "act";
+    public static final String FIELD_SEC_ACT = "act";
     public static final String FIELD_MEMO = "mMemo";
     public static final String FIELD_PAYEE = "lHpay";
     public static final String FIELD_PS = "ps"; // payment schedule / paystub
@@ -74,6 +74,7 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     public static final String FIELD_DATE = "date";
     public static final String FIELD_DATE_SZ = "szDate";
     public static final String FIELD_DATE_SZ_HIDE = "_" + FIELD_DATE_SZ;
+    public static final String FIELD_EPHEMERAL = "_eph";
     public static final String FIELD_GRFSTEM_SZ = "szGrfstem";
     public static final String FIELD_GRFTT_SZ = "szGrftt";
     public static final String FIELD_HACCT_AT = "hacctAt";
@@ -83,20 +84,19 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     public static final String FIELD_HBILL = "hbill";
     public static final String FIELD_INDEX = "n";
     public static final String FIELD_INFLOW = "inFlow";
-    public static final String FIELD_INV_ACT_SZ = "szAct";
-    public static final String FIELD_INV_PRICE_SZ = "szPrice";
-    public static final String FIELD_INV_QTY_SZ = "szQty";
-    public static final String FIELD_INV_SEC_NAME = "szSecFull"; // MnyInvestment
-    public static final String FIELD_INV_SEC_SYMBOL = "szSecSymbol"; // MnyInvestment
-    public static final String FIELD_INV_AMOUNT = "invTotal";
-    public static final String FIELD_INV_AMOUNT_SZ = "szTotal";
-    public static final String FIELD_IS_INV_ONLY = "isInvOnly";
     public static final String FIELD_IS_LOAN_PMT = "isLoanPmt";
     public static final String FIELD_IS_PAYSTUB_ITEM = "isPaychkItm";
     public static final String FIELD_IS_SPLIT_PARENT = "isSplitPrnt";
     public static final String FIELD_MEMO_OG = "_" + FIELD_MEMO;
     public static final String FIELD_PAYEE_SZ = "szHpay";
     public static final String FIELD_PAYEE_SZ_HIDE = "_" + FIELD_PAYEE_SZ;
+    public static final String FIELD_SEC_ACT_SZ = "szAct";
+    public static final String FIELD_SEC_AMOUNT = "invTotal";
+    public static final String FIELD_SEC_AMOUNT_SZ = "szTotal";
+    public static final String FIELD_SEC_NAME = "szSecFull"; // MnySecurity
+    public static final String FIELD_SEC_PRICE_SZ = "szPrice";
+    public static final String FIELD_SEC_QTY_SZ = "szQty";
+    public static final String FIELD_SEC_SYMBOL = "szSecSymbol"; // MnySecurity
     public static final String FIELD_SPLIT_CHILDREN = "htrnChilds";
     public static final String FIELD_SPLIT_PARENT = "htrnParent";
     public static final String FIELD_XFER_HACCT = "xferHacct";
@@ -123,6 +123,7 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
             FIELD_DATE_SZ_HIDE,
             FIELD_DATE_SZ,
             FIELD_DATE,
+            FIELD_EPHEMERAL,
             FIELD_GRFSTEM_SZ,
             FIELD_GRFTT_SZ,
             FIELD_HACCT_AT,
@@ -132,20 +133,19 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
             FIELD_HBILL,
             FIELD_INDEX,
             FIELD_INFLOW,
-            FIELD_INV_ACT_SZ,
-            FIELD_INV_PRICE_SZ,
-            FIELD_INV_QTY_SZ,
-            FIELD_INV_SEC_NAME,
-            FIELD_INV_SEC_SYMBOL,
-            FIELD_INV_AMOUNT_SZ,
-            FIELD_INV_AMOUNT,
-            FIELD_IS_INV_ONLY,
             FIELD_IS_LOAN_PMT,
             FIELD_IS_PAYSTUB_ITEM,
             FIELD_IS_SPLIT_PARENT,
             FIELD_MEMO_OG,
             FIELD_PAYEE_SZ_HIDE,
             FIELD_PAYEE_SZ,
+            FIELD_SEC_ACT_SZ,
+            FIELD_SEC_AMOUNT_SZ,
+            FIELD_SEC_AMOUNT,
+            FIELD_SEC_NAME,
+            FIELD_SEC_PRICE_SZ,
+            FIELD_SEC_QTY_SZ,
+            FIELD_SEC_SYMBOL,
             FIELD_SPLIT_CHILDREN,
             FIELD_SPLIT_PARENT,
             FIELD_XFER_HACCT_AT,
@@ -153,6 +153,8 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
             FIELD_XFER_HACCT,
             FIELD_XFER_TRN_FROM,
             FIELD_XFER_TRN_TO);
+
+    private static Map<String, @Nullable String> SCHEMA_FIELDS_INIT = Collections.emptyMap();
 
     private static final Map<String, @Nullable String> EXTRA_FIELDS_INIT = Collections.unmodifiableMap(
             EXTRA_FIELDS.stream().collect(HashMap::new, (map, key) -> map.put(key, null), Map::putAll));
@@ -226,12 +228,6 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
         put(FIELD_GRFTT_SZ, flags.labelsToString());
         put(FIELD_GRFSTEM_SZ, grfstemFlags.labelsToString());
         put(FIELD_CHECK_NUM, parseCheckNum());
-
-        // These flags can be included in the filter predicate so we cache the result so we don't
-        // have to create a GrfttFlags object every time we check this field.
-        if (flags.isOnlyInv()) {
-            put(FIELD_IS_INV_ONLY, Boolean.TRUE);
-        }
 
         // Time will tell if "inflow" always equals "is credit"
         // but for now we'll track them separately.
@@ -317,7 +313,7 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
         if (flags.isXferTo()) {
             // For some reason the 'transfer to' flag is almost always combined with 'transfer from' flag.
             validState(
-                    flags.isXferFrom() || flags.isInvestmentActivity(),
+                    flags.isXferFrom() || flags.isSecurityActivity(),
                     "TRN(%d): Transaction is marked as 'transfer to' but not marked 'transfer from' or 'investment'",
                     htrn);
             validState(
@@ -344,10 +340,10 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
             validState(flags.isDetached(), "TRN(%d): Recurring transaction is not detached", htrn);
         }
 
-        if (flags.isInvestmentActivity()) {
+        if (flags.isSecurityActivity()) {
             validState(
                     hsec != null,
-                    "TRN(%d): Transaction is marked as an investment transaction but has no investment",
+                    "TRN(%d): Transaction is marked as a security transaction but has no investment",
                     htrn);
         } else {
             validState(
@@ -356,10 +352,10 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
                     htrn);
         }
 
-        if (flags.isInvestmentXfer()) {
+        if (flags.isSecurityXfer()) {
             validState(
-                    flags.isInvestmentActivity(),
-                    "TRN(%d): Transaction is marked as an investment transfer but not as an investment activity",
+                    flags.isSecurityActivity(),
+                    "TRN(%d): Transaction is marked as a security transfer but not as an investment activity",
                     htrn);
         }
 
@@ -516,31 +512,31 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     }
 
     /**
-     * Returns whether this transaction is an investment transaction.
+     * Returns whether this transaction is a security transaction.
      *
      * @return True if this transaction is associated with an investment, false otherwise.
      */
-    public boolean isInvestmentActivity() {
+    public boolean isSecurityActivity() {
         return getBool(FIELD_HSEC);
     }
 
     /**
-     * Returns whether this transaction is marked as only an investment transaction.
+     * Returns whether this transaction is marked as only a security transaction.
      * (As opposed to other investment transactions that are also flagged as transfers.)
      *
-     * @return True if this transaction is only an investment transaction, false otherwise.
+     * @return True if this transaction is only a security transaction, false otherwise.
      */
-    public boolean isOnlyInv() {
-        return getBool(FIELD_IS_INV_ONLY);
+    public boolean isPriceUpdate() {
+        return false;
     }
 
     /**
-     * Returns whether this transaction is marked as an investment transfer.
+     * Returns whether this transaction is marked as a security transfer.
      *
-     * @return True if this transaction is an investment transfer, false otherwise.
+     * @return True if this transaction is a security transfer, false otherwise.
      */
-    public boolean isInvestmentXfer() {
-        return getFlags().isInvestmentXfer();
+    public boolean isSecurityXfer() {
+        return getFlags().isSecurityXfer();
     }
 
     /**
@@ -657,10 +653,10 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     public void hideAmount(boolean hide) {
         if (hide) {
             put(FIELD_AMOUNT_SZ, null);
-            put(FIELD_INV_AMOUNT_SZ, null);
+            put(FIELD_SEC_AMOUNT_SZ, null);
         } else {
             put(FIELD_AMOUNT_SZ, get(FIELD_AMOUNT_SZ_HIDE));
-            put(FIELD_INV_AMOUNT_SZ, get(FIELD_AMOUNT_SZ_HIDE));
+            put(FIELD_SEC_AMOUNT_SZ, get(FIELD_AMOUNT_SZ_HIDE));
         }
     }
 
@@ -920,7 +916,7 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     }
 
     /**
-     * Creates a new transaction instance.
+     * Initializes basic properties of a new transaction instance.
      *
      * The returned instance will not be fully initialized until after 'postLoad' is called.
      *
@@ -934,7 +930,7 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
      * @return The newly created transaction.
      * @see setCategory
      */
-    public static MnyTrn createTrn(
+    public MnyTrn setTrnBasics(
             int hacct,
             int htrn,
             LocalDateTime dt,
@@ -943,28 +939,25 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
             @Nullable String memo,
             BigDecimal amount) {
 
-        Map<String, Object> nullMap = HashMap.newHashMap(SCHEMA_FIELDS.size());
-        SCHEMA_FIELDS.forEach(field -> {
-            nullMap.put(field, null);
-        });
+        putAll(SCHEMA_FIELDS_INIT);
 
-        MnyTrn c = new MnyTrn(nullMap);
-        c.init();
+        init();
 
-        c.put(FIELD_HACCT, hacct);
-        c.put(FIELD_HTRN, htrn);
-        c.put(FIELD_DATETIME, dt);
-        c.put(FIELD_PAYEE, lHpay);
-        c.put(FIELD_CATEGORY, hcat);
-        c.put(FIELD_MEMO, memo);
-        c.put(FIELD_AMOUNT, amount);
-        c.put(FIELD_GRFTT, 0);
-        c.put(FIELD_GRFSTEM, 0);
-        c.put(FIELD_PS, 0);
+        put(FIELD_HACCT, hacct);
+        put(FIELD_HTRN, htrn);
+        put(FIELD_DATETIME, dt);
+        put(FIELD_PAYEE, lHpay);
+        put(FIELD_CATEGORY, hcat);
+        put(FIELD_MEMO, memo);
+        put(FIELD_AMOUNT, amount);
+        put(FIELD_GRFTT, 0);
+        put(FIELD_GRFSTEM, 0);
+        put(FIELD_PS, 0);
+        put(FIELD_EPHEMERAL, Boolean.TRUE);
 
-        c.setAccountId(hacct);
+        setAccountId(hacct);
 
-        return c;
+        return this;
     }
 
     /**
@@ -1218,6 +1211,15 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     }
 
     /**
+     * Returns whether the category is ephemeral (internal).
+     *
+     * @return True if the category is ephemeral (internal), false otherwise.
+     */
+    public boolean isEphemeral() {
+        return getBool(FIELD_EPHEMERAL);
+    }
+
+    /**
      * Initializes MnyTrn schema fields with all TRN related table columns.
      *
      * @param db The database containing the transaction table.
@@ -1229,6 +1231,9 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
                         db.getTable(TABLE_NAME_INV).getColumns().stream().filter(c -> !FIELD_HTRN.equals(c.getName())))
                 .map(Column::getName)
                 .toList();
+
+        SCHEMA_FIELDS_INIT = Collections.unmodifiableMap(
+                SCHEMA_FIELDS.stream().collect(HashMap::new, (map, key) -> map.put(key, null), Map::putAll));
     }
 
     /**

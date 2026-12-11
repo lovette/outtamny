@@ -349,9 +349,9 @@ public class MnyCategory extends MnyObject implements Comparable<MnyCategory> {
     }
 
     /**
-     * Returns whether the category is transient.
+     * Returns whether the category is ephemeral (internal).
      *
-     * @return True if the category is transient, false otherwise.
+     * @return True if the category is ephemeral (internal), false otherwise.
      */
     public boolean isEphemeral() {
         return getBool(FIELD_EPHEMERAL);

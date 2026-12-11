@@ -408,7 +408,7 @@ public class CategoriesCommand extends SubcommandBase
         for (MnyTrn trn : acct.getTrns()) {
             MnyTrnGrfttFlags trnFlags = trn.getFlags();
 
-            if (trnFlags.isVoid() || trn.isSplitParent() || trn.isInvestmentXfer()) {
+            if (trnFlags.isVoid() || trn.isSplitParent() || trn.isSecurityXfer()) {
                 continue;
             }
 

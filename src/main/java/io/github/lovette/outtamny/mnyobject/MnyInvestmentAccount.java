@@ -4,9 +4,12 @@ import static org.apache.commons.lang3.Validate.validState;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.spannm.jackcess.Row;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents an investment account in the Money database.
@@ -15,7 +18,7 @@ public class MnyInvestmentAccount extends MnyAccount {
     // ------------------------------------------------------------------------
     // Properties
 
-    private final Set<Integer> investments = new HashSet<>();
+    private final Set<Integer> securities = new HashSet<>();
 
     // ------------------------------------------------------------------------
     // Methods
@@ -56,21 +59,58 @@ public class MnyInvestmentAccount extends MnyAccount {
     }
 
     /**
-     * Adds an investment to this investment account.
+     * Creates a new transaction for this account with given field values.
      *
-     * @param sec the MnyInvestment to add
+     * The returned transaction will not be fully initialized until after 'postLoad' is called.
+     *
+     * @param htrn The transaction ID.
+     * @param dt The date and time of the transaction.
+     * @param sec The security associated with the transaction.
+     * @param act The investment activity type for the transaction.
+     * @param memo The memo for the transaction.
+     * @return The newly created empty transaction.
      */
-    public void addInvestment(MnyInvestment sec) {
-        investments.add(sec.getId());
+    public MnyInvestmentTrn createTrn(
+            int htrn,
+            LocalDate dt,
+            MnySecurity sec,
+            MnyInvestmentTrn.InvestmentActivityType act,
+            @Nullable String memo) {
+
+        MnyInvestmentTrn trn = new MnyInvestmentTrn(Collections.emptyMap());
+        trn.setTrnBasics(getId(), htrn, dt.atStartOfDay(), sec, act, memo);
+        return trn;
     }
 
     /**
-     * Returns the set of investment IDs associated with this investment account.
+     * Returns all investment transactions associated with this account.
      *
-     * @return An unmodifiable set of investment IDs.
+     * @param sec The security to filter transactions by, or null to include all securities.
+     * @return An unmodifiable collection of investment transactions.
      */
-    public Set<Integer> getInvestments() {
-        return Collections.unmodifiableSet(investments);
+    public Collection<MnyInvestmentTrn> getTrns(@Nullable MnySecurity sec) {
+        return Collections.unmodifiableCollection(getTrns().stream()
+                .map(MnyInvestmentTrn.class::cast)
+                .filter(trn -> sec == null || trn.getSecurityId() == sec.getId())
+                .toList());
+    }
+
+    /**
+     * Adds a security to this investment account.
+     *
+     * @param sec the MnySecurity to add
+     */
+    public void addSecurity(MnySecurity sec) {
+        securities.add(sec.getId());
+    }
+
+    /**
+     * Returns the set of security IDs associated with this investment account.
+     *
+     * @return An unmodifiable set of security IDs.
+     */
+    public Set<Integer> getSecurities() {
+        return Collections.unmodifiableSet(securities);
     }
 
     @Override

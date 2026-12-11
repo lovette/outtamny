@@ -334,6 +334,13 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
     }
 
     /**
+     * Resorts the transactions in this account based on their natural ordering.
+     */
+    public void resortTrns() {
+        MnyObject.resortObjects(trns);
+    }
+
+    /**
      * Initializes MnyAccount schema fields with all ACCT table columns.
      *
      * @param db The database containing the account table.
@@ -457,7 +464,10 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
      */
     public MnyTrn createTrn(
             int htrn, LocalDate dt, int lHpay, @Nullable Integer hcat, @Nullable String memo, BigDecimal amount) {
-        return MnyTrn.createTrn(getId(), htrn, dt.atStartOfDay(), lHpay, hcat, memo, amount);
+
+        MnyTrn trn = new MnyTrn(Collections.emptyMap());
+        trn.setTrnBasics(getId(), htrn, dt.atStartOfDay(), lHpay, hcat, memo, amount);
+        return trn;
     }
 
     /**

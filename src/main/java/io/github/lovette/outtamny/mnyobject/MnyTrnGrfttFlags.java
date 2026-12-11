@@ -16,13 +16,13 @@ public final class MnyTrnGrfttFlags {
     public enum Flag {
         XFER_FROM(1 << 1, "xfer_from"),
         XFER_TO(1 << 2, "xfer_to"),
-        INVESTMENT(1 << 4, "investment"),
+        SECURITY(1 << 4, "security"),
         SPLIT_PARENT(1 << 5, "split_parent"),
         SPLIT_CHILD(1 << 6, "split_child"),
         LOAN(1 << 7, "loan"),
         VOID(1 << 8, "void"),
         ORPHANED(1 << 14, "orphaned"),
-        INVESTMENT_XFER(1 << 20, "investment_xfer"), // Transfer In/Out
+        SECURITY_XFER(1 << 20, "security_xfer"), // Transfer In/Out
         UNKNOWN_17(1 << 17, "UNKNOWN_17"),
         UNKNOWN_18(1 << 18, "UNKNOWN_18"),
         DETACHED(1 << 21, "detached");
@@ -66,25 +66,21 @@ public final class MnyTrnGrfttFlags {
         return hasFlag(Flag.XFER_TO);
     }
 
-    public boolean isInvestmentActivity() {
-        return hasFlag(Flag.INVESTMENT);
+    public boolean isSecurityActivity() {
+        return hasFlag(Flag.SECURITY);
     }
 
     /**
-     * Returns true if this transaction is an investment transfer (IN/OUT), false otherwise.
+     * Returns true if this transaction is a security transfer (IN/OUT), false otherwise.
      *
      * Always assigned to transactions with activity types:
      * InvestmentActivityType.TRANSFER_IN
      * InvestmentActivityType.TRANSFER_OUT
      *
-     * @return True if the transaction is an investment transfer, false otherwise.
+     * @return True if the transaction is a security transfer, false otherwise.
      */
-    public boolean isInvestmentXfer() {
-        return hasFlag(Flag.INVESTMENT_XFER);
-    }
-
-    public boolean isOnlyInv() {
-        return hasOnly(Flag.INVESTMENT);
+    public boolean isSecurityXfer() {
+        return hasFlag(Flag.SECURITY_XFER);
     }
 
     public boolean isSplitParent() {

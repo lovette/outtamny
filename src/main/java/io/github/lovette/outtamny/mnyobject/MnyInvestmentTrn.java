@@ -6,6 +6,7 @@ import io.github.spannm.jackcess.Row;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
@@ -14,14 +15,15 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Represents an investment transaction in the Money database.
+ * Represents a transaction involving a security in the Money database.
  */
 public class MnyInvestmentTrn extends MnyTrn {
 
     // ------------------------------------------------------------------------
-    // InvAct
+    // InvestmentActivityType
 
     public enum InvestmentActivityType {
         NULL(-1, "NULL"), // column is declared NOT NULL
@@ -44,7 +46,8 @@ public class MnyInvestmentTrn extends MnyTrn {
         REINVEST_LT_CG_DIST(29, "Reinvest L-Term CG Dist"),
         TRANSFER_IN(32, "Transfer In"), // See also MnyTrnGrfttFlags.INVESTMENT_XFER
         TRANSFER_OUT(33, "Transfer Out"), // See also MnyTrnGrfttFlags.INVESTMENT_XFER
-        UNIDENTIFIED(99, "Other activity"); // Exercise & Sell?
+        UNIDENTIFIED(99, "Other activity"),
+        PRICE_UPDATE(999, "Price update"); // Internal use for price update transactions
 
         private final int act; // TRN.act
         private final String name;
@@ -58,29 +61,29 @@ public class MnyInvestmentTrn extends MnyTrn {
         }
 
         /**
-         * Returns the InvAct corresponding to the given integer account type.
+         * Returns the InvestmentActivityType corresponding to the given integer activity type.
          * If the type is not recognized, it defaults to UNIDENTIFIED.
          *
-         * @param level the integer account type value
-         * @return the corresponding InvAct enum value
+         * @param level the integer activity type value
+         * @return the corresponding InvestmentActivityType enum value
          */
         public static InvestmentActivityType of(int level) {
             return INT_TO_TYPE.getOrDefault(level, UNIDENTIFIED);
         }
 
         /**
-         * Returns the integer account type associated with this InvAct.
+         * Returns the integer activity type associated with this InvestmentActivityType.
          *
-         * @return the integer account type
+         * @return the integer activity type
          */
         public int getInt() {
             return act;
         }
 
         /**
-         * Returns the name of this InvAct.
+         * Returns the name of this InvestmentActivityType.
          *
-         * @return the name of the account type
+         * @return the name of the activity type
          */
         public String getName() {
             return name;
@@ -91,10 +94,14 @@ public class MnyInvestmentTrn extends MnyTrn {
     // Static properties
 
     // Fields from the Money database schema 'TRN_INV'.
-    private static final String FIELD_PRICE = "dPrice";
-    private static final String FIELD_QTY = "qty";
+    private static final String FIELD_SEC_PRICE = "dPrice"; // Shared with "SP"
+    private static final String FIELD_SEC_QTY = "qty";
     private static final String FIELD_COMMISSION = "amtCmn";
     private static final String FIELD_COMMISSION_USER = "amtCmnUser";
+
+    // Fields from the Money database schema 'SEC_SPLIT'.
+    private static final String FIELD_SEC_SPLIT_SHRPRE = "cshrPre";
+    private static final String FIELD_SEC_SPLIT_SHRPOST = "cshrPost";
 
     // Extra fields are managed in MnyTrn.EXTRA_FIELDS.
 
@@ -116,25 +123,29 @@ public class MnyInvestmentTrn extends MnyTrn {
         super(obj);
     }
 
+    protected MnyInvestmentTrn(Map<String, Object> map) {
+        super(map);
+    }
+
     @Override
     protected void postLoad(IMnyFile mnyFile) {
         super.postLoad(mnyFile);
 
-        BigDecimal qty = getDecimal(FIELD_QTY);
-        BigDecimal price = getDecimal(FIELD_PRICE);
+        BigDecimal qty = getDecimal(FIELD_SEC_QTY);
+        BigDecimal price = getDecimal(FIELD_SEC_PRICE);
 
-        put(FIELD_INV_ACT_SZ, getActivityType().getName());
+        put(FIELD_SEC_ACT_SZ, getActivityType().getName());
 
         // We duplicate FIELD_AMOUNT so investment account ledger
         // output fields can be labeled "total" instead of "amount".
-        put(FIELD_INV_AMOUNT, get(FIELD_AMOUNT));
-        put(FIELD_INV_AMOUNT_SZ, get(FIELD_AMOUNT_SZ));
+        put(FIELD_SEC_AMOUNT, get(FIELD_AMOUNT));
+        put(FIELD_SEC_AMOUNT_SZ, get(FIELD_AMOUNT_SZ));
 
         if (qty != null) {
-            put(FIELD_INV_QTY_SZ, formatQty(qty));
+            put(FIELD_SEC_QTY_SZ, formatQty(qty));
         }
         if (price != null) {
-            put(FIELD_INV_PRICE_SZ, formatPrice(price));
+            put(FIELD_SEC_PRICE_SZ, formatPrice(price));
         }
     }
 
@@ -143,20 +154,20 @@ public class MnyInvestmentTrn extends MnyTrn {
         // Sanity check our understanding of the schema
         super.validateState(mnyFile);
 
-        validState(getInvestmentId() != null, "TRN(%d).hsec is null", getId());
+        validState(getSecurityId() != null, "TRN(%d).hsec is null", getId());
 
-        Integer act = getInt(FIELD_INV_ACT);
+        Integer act = getInt(FIELD_SEC_ACT);
         validState(act != null, "TRN(%d).act is null", getId());
 
         MnyInvestmentTrn.InvestmentActivityType iact = getActivityType();
         validState(iact != InvestmentActivityType.NULL, "TRN(%d).act is null", getId());
 
-        if (isInvestmentXfer()) {
-            validState(isZero(), "TRN(%d) investment transfer should have zero amount", getId());
+        if (isSecurityXfer()) {
+            validState(isZero(), "TRN(%d) security transfer should have zero amount", getId());
             validState(
                     iact == MnyInvestmentTrn.InvestmentActivityType.TRANSFER_IN
                             || iact == MnyInvestmentTrn.InvestmentActivityType.TRANSFER_OUT,
-                    "TRN(%d) investment transfer should be an investment transfer activity",
+                    "TRN(%d) security transfer should be a security transfer activity",
                     getId());
         }
     }
@@ -165,8 +176,8 @@ public class MnyInvestmentTrn extends MnyTrn {
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
                 .appendSuper(super.toString())
-                .append(FIELD_PRICE, get(FIELD_PRICE))
-                .append(FIELD_QTY, get(FIELD_QTY))
+                .append(FIELD_SEC_PRICE, get(FIELD_SEC_PRICE))
+                .append(FIELD_SEC_QTY, get(FIELD_SEC_QTY))
                 .append(FIELD_COMMISSION, get(FIELD_COMMISSION))
                 .toString();
     }
@@ -177,7 +188,7 @@ public class MnyInvestmentTrn extends MnyTrn {
      * @return The price as a BigDecimal. Returns BigDecimal.ZERO if the price is not set.
      */
     public BigDecimal getPrice() {
-        return getDecimalOrZero(FIELD_PRICE);
+        return getDecimalOrZero(FIELD_SEC_PRICE);
     }
 
     /**
@@ -186,7 +197,7 @@ public class MnyInvestmentTrn extends MnyTrn {
      * @return The quantity as a BigDecimal. Returns BigDecimal.ZERO if the quantity is not set.
      */
     public BigDecimal getQty() {
-        return getDecimalOrZero(FIELD_QTY);
+        return getDecimalOrZero(FIELD_SEC_QTY);
     }
 
     /**
@@ -203,8 +214,8 @@ public class MnyInvestmentTrn extends MnyTrn {
      *
      * @return The investment name as a string.
      */
-    public String getInvestmentName() {
-        String name = getString(FIELD_INV_SEC_NAME);
+    public String getSecurityName() {
+        String name = getString(FIELD_SEC_NAME);
         Objects.requireNonNull(name);
         return name;
     }
@@ -214,8 +225,8 @@ public class MnyInvestmentTrn extends MnyTrn {
      *
      * @return The investment symbol as a string.
      */
-    public String getInvestmentSymbol() {
-        String symbol = getString(FIELD_INV_SEC_SYMBOL);
+    public String getSecuritySymbol() {
+        String symbol = getString(FIELD_SEC_SYMBOL);
         Objects.requireNonNull(symbol);
         return symbol;
     }
@@ -223,21 +234,21 @@ public class MnyInvestmentTrn extends MnyTrn {
     /**
      * Returns the investment activity for this transaction.
      *
-     * @return The investment activity as an InvAct enum value.
+     * @return The investment activity as an InvestmentActivityType enum value.
      * @throws IllegalStateException if the investment activity is not set.
      */
     public InvestmentActivityType getActivityType() {
-        Integer act = getInt(FIELD_INV_ACT);
+        Integer act = getInt(FIELD_SEC_ACT);
         Objects.requireNonNull(act, String.format("TRN(%d).act is null", getId()));
         return InvestmentActivityType.of(act);
     }
 
     /**
-     * Returns the MnyInvestment ID associated with this transaction, if any.
+     * Returns the MnySecurity ID associated with this transaction, if any.
      *
-     * @return The investment ID, or null if no investment is associated.
+     * @return The security ID, or null if no security is associated.
      */
-    public Integer getInvestmentId() {
+    public Integer getSecurityId() {
         Integer hsec = getInt(FIELD_HSEC);
         Objects.requireNonNull(hsec, String.format("TRN(%d).hsec is null", getId()));
         return hsec;
@@ -246,12 +257,13 @@ public class MnyInvestmentTrn extends MnyTrn {
     /**
      * Sets the investment associated with this transaction.
      *
-     * @param sec The MnyInvestment object to associate with this transaction.
+     * @param sec The MnySecurity object to associate with this transaction.
      */
-    public void setInvestment(MnyInvestment sec) {
-        validState(sec.getId() == getInvestmentId(), "TRN(%d): Investment ID mismatch", getId());
-        put(FIELD_INV_SEC_NAME, sec.getName());
-        put(FIELD_INV_SEC_SYMBOL, sec.getSymbol());
+    public void setSecurity(MnySecurity sec) {
+        validState(sec.getId() == getSecurityId(), "TRN(%d): Security ID mismatch", getId());
+
+        put(FIELD_SEC_NAME, sec.getName());
+        put(FIELD_SEC_SYMBOL, sec.getSymbol());
     }
 
     /**
@@ -262,10 +274,10 @@ public class MnyInvestmentTrn extends MnyTrn {
      */
     public String describeActivity() {
         InvestmentActivityType act = getActivityType();
-        BigDecimal price = getDecimal(FIELD_PRICE);
-        BigDecimal qty = getDecimal(FIELD_QTY);
+        BigDecimal price = getDecimal(FIELD_SEC_PRICE);
+        BigDecimal qty = getDecimal(FIELD_SEC_QTY);
 
-        String desc = "%s : %s".formatted(act.getName(), getInvestmentName());
+        String desc = "%s : %s".formatted(act.getName(), getSecurityName());
 
         if (qty != null && qty.compareTo(BigDecimal.ZERO) != 0) {
             desc = "%s %s".formatted(desc, formatQty(qty));
@@ -301,7 +313,50 @@ public class MnyInvestmentTrn extends MnyTrn {
     public boolean isNonCash() {
         return switch (getActivityType()) {
             case ADD_SHARES, REMOVE_SHARES, TRANSFER_IN, TRANSFER_OUT -> true;
-            default -> isInvestmentXfer();
+            default -> isSecurityXfer();
         };
+    }
+
+    @Override
+    public boolean isPriceUpdate() {
+        return (getActivityType() == InvestmentActivityType.PRICE_UPDATE);
+    }
+
+    /**
+     * Marks this transaction as a price update for a security.
+     *
+     * This is used to indicate that the transaction represents a security price update
+     * shown in an investment account ledger.
+     */
+    public void setPriceUpdate(MnySecurityPrice sp) {
+        BigDecimal price = sp.getPrice();
+        String szPrice;
+
+        if (price != null) {
+            szPrice = formatPrice(price);
+        } else {
+            String post = sp.getString(FIELD_SEC_SPLIT_SHRPOST);
+            String pre = sp.getString(FIELD_SEC_SPLIT_SHRPRE);
+            Objects.requireNonNull(post);
+            Objects.requireNonNull(pre);
+            szPrice = "%s for %s".formatted(post, pre);
+        }
+
+        put(FIELD_SEC_PRICE, price);
+        put(FIELD_SEC_PRICE_SZ, szPrice);
+    }
+
+    public void setTrnBasics(
+            int hacct,
+            int htrn,
+            LocalDateTime dt,
+            MnySecurity sec,
+            MnyInvestmentTrn.InvestmentActivityType act,
+            @Nullable String memo) {
+
+        super.setTrnBasics(hacct, htrn, dt, MnyPayee.UNASSIGNED_PAYEE_ID, null, memo, getAmount());
+
+        put(FIELD_HSEC, sec.getId());
+        put(FIELD_SEC_ACT, act.getInt());
     }
 }

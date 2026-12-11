@@ -106,7 +106,7 @@ Each command has a set of options that control the export. Many options are shar
 | `--splits=scheme`               | Control how transaction splits are displayed. Valid values: `none`, `only`, `inline`.  Default: `inline`. |
 | `--running-balance=scheme`      | Running balance calculation. Valid values: `none`, `zero`, `prior`. Defaults to `prior` for a single account or account partition; otherwise `none`. |
 | `--[no-]opening-balance`        | Include account opening balance as the first transaction. Enabled by default for a single account or account partition. |
-| `--invact=scheme`               | Control how investment activity is displayed. Valid values: `none`, `only`, `inline`. Default: `inline`. |
+| `--prices`, `--security-prices=scheme` | Control how security price activity is displayed. Valid values: `none`, `only`, `inline`. Default: `none`. |
 | `--by`, `--partition-by=scheme` | Output file partition scheme. Valid values: `none`, `account`. |
 
 Default option values may be dependent on the output context. For example, splits and investment activity default to `inline`. Opening balance and prior running balance are enabled by default for a single account or account-partitioned output; otherwise running balance defaults to `none`.

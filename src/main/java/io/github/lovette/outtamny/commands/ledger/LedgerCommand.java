@@ -1,6 +1,7 @@
 package io.github.lovette.outtamny.commands.ledger;
 
 import static io.github.lovette.outtamny.SharedUtils.orderedMapOf;
+import static org.apache.commons.lang3.Validate.validState;
 
 import io.github.lovette.outtamny.CommandUsageMixin;
 import io.github.lovette.outtamny.SharedUtils.Verbosity;
@@ -14,8 +15,13 @@ import io.github.lovette.outtamny.commands.SubcommandBase;
 import io.github.lovette.outtamny.mnyobject.MnyAccount;
 import io.github.lovette.outtamny.mnyobject.MnyAccountType;
 import io.github.lovette.outtamny.mnyobject.MnyFile;
+import io.github.lovette.outtamny.mnyobject.MnyInvestmentAccount;
+import io.github.lovette.outtamny.mnyobject.MnyInvestmentTrn;
 import io.github.lovette.outtamny.mnyobject.MnyObject;
 import io.github.lovette.outtamny.mnyobject.MnyPayee;
+import io.github.lovette.outtamny.mnyobject.MnySecurity;
+import io.github.lovette.outtamny.mnyobject.MnySecurityPrice;
+import io.github.lovette.outtamny.mnyobject.MnySecurityPriceSource;
 import io.github.lovette.outtamny.mnyobject.MnyTrn;
 import io.github.lovette.outtamny.mnyobject.MnyTrnGrfttFlags;
 import io.github.spannm.jackcess.Database;
@@ -119,12 +125,14 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
         private boolean includeOpeningBalance;
 
         @Option(
-                names = {"--invact"},
+                names = {"--prices", "--security-prices"},
                 paramLabel = "scheme",
-                description = "Control how investment activity is displayed. Valid values: ${COMPLETION-CANDIDATES}.",
-                completionCandidates = FormatInclInvAct.class,
+                description =
+                        "Control how security price activity is displayed. Valid values: ${COMPLETION-CANDIDATES}. Default: ${DEFAULT-VALUE}",
+                completionCandidates = FormatIncludeSecurityPrices.class,
+                defaultValue = "none",
                 order = 10)
-        private LedgerOutputOptions.IncludeInvActOpts showInvAct = LedgerOutputOptions.IncludeInvActOpts.INLINE;
+        private LedgerOutputOptions.IncludeSecurityPrices showPrices = LedgerOutputOptions.IncludeSecurityPrices.NONE;
 
         @Option(
                 names = {"--by", "--partition-by"},
@@ -151,9 +159,10 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
         }
     }
 
-    static class FormatInclInvAct extends LowercaseEnumCandidates<LedgerOutputOptions.IncludeInvActOpts> {
-        FormatInclInvAct() {
-            super(LedgerOutputOptions.IncludeInvActOpts.class);
+    static class FormatIncludeSecurityPrices
+            extends LowercaseEnumCandidates<LedgerOutputOptions.IncludeSecurityPrices> {
+        FormatIncludeSecurityPrices() {
+            super(LedgerOutputOptions.IncludeSecurityPrices.class);
         }
     }
 
@@ -207,11 +216,11 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
             Map.entry(MnyTrn.FIELD_CATEGORYFULL_SZ, OutputFields.Trn.CATEGORY_FULLNAME),
             Map.entry(MnyTrn.FIELD_AMOUNT_SZ, OutputFields.Trn.AMOUNT),
             Map.entry(MnyTrn.FIELD_BALANCE_AFTER_SZ, OutputFields.Trn.BALANCE),
-            Map.entry(MnyTrn.FIELD_INV_SEC_NAME, OutputFields.Trn.INV_NAME),
-            Map.entry(MnyTrn.FIELD_INV_ACT_SZ, OutputFields.Trn.INV_ACT_SZ),
-            Map.entry(MnyTrn.FIELD_INV_QTY_SZ, OutputFields.Trn.INV_QTY_SZ),
-            Map.entry(MnyTrn.FIELD_INV_PRICE_SZ, OutputFields.Trn.INV_PRICE_SZ),
-            Map.entry(MnyTrn.FIELD_INV_AMOUNT_SZ, OutputFields.Trn.INV_AMOUNT_SZ));
+            Map.entry(MnyTrn.FIELD_SEC_NAME, OutputFields.Trn.INV_NAME),
+            Map.entry(MnyTrn.FIELD_SEC_ACT_SZ, OutputFields.Trn.INV_ACT_SZ),
+            Map.entry(MnyTrn.FIELD_SEC_QTY_SZ, OutputFields.Trn.INV_QTY_SZ),
+            Map.entry(MnyTrn.FIELD_SEC_PRICE_SZ, OutputFields.Trn.INV_PRICE_SZ),
+            Map.entry(MnyTrn.FIELD_SEC_AMOUNT_SZ, OutputFields.Trn.INV_AMOUNT_SZ));
 
     // Column header labels for CSV output.
     // Map <field, header>
@@ -232,12 +241,12 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
     public static final List<String> DEFAULT_FIELDS_INVESTMENT = List.of(
             MnyTrn.FIELD_HACCT_SZ,
             MnyTrn.FIELD_DATE_SZ,
-            MnyTrn.FIELD_INV_SEC_NAME,
-            MnyTrn.FIELD_INV_ACT_SZ,
-            MnyTrn.FIELD_INV_QTY_SZ,
-            MnyTrn.FIELD_INV_PRICE_SZ,
-            MnyTrn.FIELD_INV_AMOUNT_SZ // Same value as FIELD_AMOUNT_SZ
-            );
+            MnyTrn.FIELD_SEC_NAME,
+            MnyTrn.FIELD_SEC_ACT_SZ,
+            MnyTrn.FIELD_SEC_QTY_SZ,
+            MnyTrn.FIELD_SEC_PRICE_SZ,
+            MnyTrn.FIELD_SEC_AMOUNT_SZ, // Same value as FIELD_AMOUNT_SZ
+            MnyTrn.FIELD_MEMO);
 
     // ------------------------------------------------------------------------
     // Properties
@@ -299,6 +308,10 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
             for (MnyAccount acct : accts) {
                 if (opts == null || cmdOptions.partitionBy == PartitionBy.ACCOUNT) {
                     opts = createLedgerOptions(acct);
+                }
+
+                if (acct instanceof MnyInvestmentAccount investmentAcct) {
+                    createSecurityPriceUpdateActivity(investmentAcct, opts.getIncludePrices());
                 }
 
                 PrepareResult result = applyLedgerOptions(acct, opts);
@@ -438,7 +451,7 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
 
         opts.setRunningBalance(cmdOptions.runningBalance);
         opts.setIncludeSplits(cmdOptions.showSplits);
-        opts.setIncludeInvAct(cmdOptions.showInvAct);
+        opts.setIncludePrices(cmdOptions.showPrices);
         opts.setIncludeOpeningBalance(cmdOptions.includeOpeningBalance);
 
         // Split parents don't have a category so when filtering by category
@@ -451,12 +464,90 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
             // Account name field is not necessary (user can override.)
             opts.removeDefaultField(MnyTrn.FIELD_HACCT_SZ);
         }
+
         if (opts.getRunningBalance() == LedgerOutputOptions.RunningBalance.NONE) {
             // Balance field is not necessary (user can override.)
             opts.removeDefaultField(MnyTrn.FIELD_BALANCE_AFTER_SZ);
         }
 
+        if (useInvestmentFields) {
+            if (opts.getIncludePrices() == LedgerOutputOptions.IncludeSecurityPrices.ONLY) {
+                opts.removeDefaultField(MnyTrn.FIELD_SEC_QTY_SZ);
+                opts.removeDefaultField(MnyTrn.FIELD_SEC_AMOUNT_SZ);
+            } else {
+                // Memo is most helpful when only price updates are shown (user can override.)
+                opts.removeDefaultField(MnyTrn.FIELD_MEMO);
+            }
+        }
+
         return opts;
+    }
+
+    /**
+     * Add a transaction for each price update for securities in the account.
+     *
+     * @param acct The account whose price update transactions are to be added.
+     */
+    private void createSecurityPriceUpdateActivity(
+            MnyInvestmentAccount acct, LedgerOutputOptions.IncludeSecurityPrices pricesOpts) {
+        Objects.requireNonNull(mnyFile);
+
+        Collection<Integer> securities = acct.getSecurities();
+
+        if (pricesOpts == LedgerOutputOptions.IncludeSecurityPrices.NONE || securities.isEmpty()) {
+            return;
+        }
+
+        for (Integer hsec : acct.getSecurities()) {
+            MnySecurity sec = mnyFile.getSecurity(hsec);
+            Collection<MnyInvestmentTrn> trns = acct.getTrns(sec);
+
+            validState(
+                    !trns.isEmpty(),
+                    "Account(" + acct.getId() + ") has no transactions for security: " + sec.getName());
+
+            Map<LocalDate, List<Integer>> prices;
+
+            if (pricesOpts == LedgerOutputOptions.IncludeSecurityPrices.ONLY) {
+                // Include all available prices for the security.
+                prices = sec.getPrices();
+            } else {
+                // A security may have transactions and updates in different accounts so we only consider
+                // prices updates after the first security related date in the account.
+                MnyInvestmentTrn firstTrn = trns.iterator().next();
+                prices = sec.getPricesAfter(firstTrn.getDate());
+            }
+
+            for (Map.Entry<LocalDate, List<Integer>> entry : prices.entrySet()) {
+                LocalDate date = entry.getKey();
+
+                for (Integer hsp : entry.getValue()) {
+                    MnySecurityPrice price = mnyFile.getSecurityPrice(hsp);
+                    MnySecurityPriceSource source = price.getSource();
+
+                    if (pricesOpts == LedgerOutputOptions.IncludeSecurityPrices.INLINE
+                            && (source == MnySecurityPriceSource.BUY || source == MnySecurityPriceSource.SELL)) {
+                        // When price updates are shown alongside investment transactions,
+                        // some are redundant with the transaction.
+                        continue;
+                    }
+
+                    MnyInvestmentTrn trn = mnyFile.createInvestmentTrn(
+                            acct,
+                            date,
+                            sec,
+                            MnyInvestmentTrn.InvestmentActivityType.PRICE_UPDATE,
+                            source.getName(),
+                            true);
+
+                    trn.setPriceUpdate(price);
+                    acct.addTrn(trn);
+                }
+            }
+        }
+
+        // Put new transactions in the correct order.
+        acct.resortTrns();
     }
 
     /**
@@ -473,7 +564,8 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
         BigDecimal afterBalance = BigDecimal.ZERO;
         MnyTrn trnFirstPredicateMatch = null;
         Predicate<MnyTrn> predicate = opts.getFilterPredicate();
-        LedgerOutputOptions.IncludeInvActOpts inclInvAct = opts.getIncludeInvAct();
+        LedgerOutputOptions.IncludeSecurityPrices pricesOpt = opts.getIncludePrices();
+        boolean includePrices = pricesOpt != LedgerOutputOptions.IncludeSecurityPrices.NONE;
 
         if (opts.getRunningBalance() != LedgerOutputOptions.RunningBalance.ZERO) {
             afterBalance = acct.getOpenAmount();
@@ -487,9 +579,9 @@ public class LedgerCommand extends SubcommandBase implements Callable<Integer>, 
 
             if (trnFlags.isVoid()) {
                 trn.setBalance(priorBalance, afterBalance);
-            } else if (acct.isInvestmentAccount() && trnFlags.isOnlyInv()) {
-                trn.setBalance(priorBalance, afterBalance);
-                trn.hideBalance(inclInvAct != LedgerOutputOptions.IncludeInvActOpts.NONE);
+            } else if (acct.isInvestmentAccount() && includePrices && trn.isPriceUpdate()) {
+                trn.hideAmount(true);
+                trn.hideBalance(true);
             } else if (trn.isSplitParent()) {
                 afterBalance = priorBalance.add(trn.getAmount());
                 trn.setBalance(priorBalance, afterBalance);

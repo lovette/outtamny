@@ -247,7 +247,7 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
             BigDecimal priorBalance = afterBalance;
             MnyTrnGrfttFlags trnFlags = trn.getFlags();
 
-            if (trnFlags.isVoid() || trn.isSplitChild() || trn.isInvestmentXfer()) {
+            if (trnFlags.isVoid() || trn.isSplitChild() || trn.isSecurityXfer()) {
                 continue;
             }
 

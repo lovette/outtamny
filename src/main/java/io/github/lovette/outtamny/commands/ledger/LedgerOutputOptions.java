@@ -20,7 +20,7 @@ public class LedgerOutputOptions extends OutputFilterOptions {
         INLINE // Parents and splits together (sum(amount) will be inflated)
     }
 
-    public enum IncludeInvActOpts {
+    public enum IncludeSecurityPrices {
         NONE,
         ONLY,
         INLINE
@@ -28,7 +28,7 @@ public class LedgerOutputOptions extends OutputFilterOptions {
 
     private RunningBalance runningBalance = LedgerOutputOptions.RunningBalance.PRIOR;
     private IncludeSplitsOpts includeSplits = LedgerOutputOptions.IncludeSplitsOpts.INLINE;
-    private IncludeInvActOpts includeInvAct = LedgerOutputOptions.IncludeInvActOpts.INLINE;
+    private IncludeSecurityPrices includePrices = LedgerOutputOptions.IncludeSecurityPrices.NONE;
     private boolean includeOpeningBalance;
     private boolean debugOut;
 
@@ -84,21 +84,21 @@ public class LedgerOutputOptions extends OutputFilterOptions {
         return includeSplits;
     }
     /**
-     * Sets the include investment account option for the ledger.
+     * Sets the include security prices option for the ledger.
      *
-     * @param inclInvAct The include investment account option to set.
+     * @param include The include security prices option to set.
      */
-    public void setIncludeInvAct(IncludeInvActOpts inclInvAct) {
-        this.includeInvAct = inclInvAct;
+    public void setIncludePrices(IncludeSecurityPrices include) {
+        this.includePrices = include;
     }
 
     /**
-     * Returns the include investment account option for the ledger.
+     * Returns the include security prices option for the ledger.
      *
-     * @return The current include investment account option.
+     * @return The current include security prices option.
      */
-    public IncludeInvActOpts getIncludeInvAct() {
-        return includeInvAct;
+    public IncludeSecurityPrices getIncludePrices() {
+        return includePrices;
     }
 
     /**
@@ -145,10 +145,10 @@ public class LedgerOutputOptions extends OutputFilterOptions {
             filter = filter.and(tx -> !tx.isSplitChild());
         }
 
-        if (includeInvAct == LedgerOutputOptions.IncludeInvActOpts.ONLY) {
-            filter = filter.and(MnyTrn::isOnlyInv);
-        } else if (includeInvAct == LedgerOutputOptions.IncludeInvActOpts.NONE) {
-            filter = filter.and(tx -> !tx.isOnlyInv());
+        if (includePrices == LedgerOutputOptions.IncludeSecurityPrices.ONLY) {
+            filter = filter.and(MnyTrn::isPriceUpdate);
+        } else if (includePrices == LedgerOutputOptions.IncludeSecurityPrices.NONE) {
+            filter = filter.and(tx -> !tx.isPriceUpdate());
         }
 
         return filter;
