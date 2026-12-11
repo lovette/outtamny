@@ -12,6 +12,7 @@ import io.github.lovette.outtamny.mnyobject.MnyAccountType;
 import io.github.lovette.outtamny.mnyobject.MnyCategory;
 import io.github.lovette.outtamny.mnyobject.MnyFile;
 import io.github.lovette.outtamny.mnyobject.MnyPayee;
+import io.github.lovette.outtamny.mnyobject.MnySecurity;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -152,12 +153,22 @@ public class FilterOptionsMixin {
         private Set<String> filterPayees = new HashSet<>();
 
         @Option(
+                names = {"--security", "--sec"},
+                paramLabel = "name",
+                description =
+                        "Limit transactions to given security. Can be specified multiple times. Prefix with '!' to exclude securities.",
+                split = ",",
+                converter = SubcommandBase.TrimmingConverter.class, // Trim whitespace from split values
+                order = 20)
+        private Set<String> filterSecurities = new HashSet<>();
+
+        @Option(
                 names = {"--flow"},
                 paramLabel = "flow",
                 description =
                         "Limit transactions to inflow/credits or outflow/debits. Valid values: ${COMPLETION-CANDIDATES}.",
                 completionCandidates = FormatFilterFlow.class,
-                order = 20)
+                order = 22)
         private OutputFilterOptions.FilterFlow filterFlow = OutputFilterOptions.FilterFlow.NET;
     }
 
@@ -583,7 +594,9 @@ public class FilterOptionsMixin {
             toLoad.add(MnyFile.LoadOption.PAYEES);
         }
 
-        if (filterOptions.filterDateFromSpec != null || filterOptions.filterDateToSpec != null) {
+        if (!filterOptions.filterSecurities.isEmpty()
+                || filterOptions.filterDateFromSpec != null
+                || filterOptions.filterDateToSpec != null) {
             toLoad.add(MnyFile.LoadOption.TRNS);
         }
 
@@ -655,7 +668,101 @@ public class FilterOptionsMixin {
         opts.setFilterFields(getFilterFields());
         opts.setFilterCategories(getFilterCategories(mnyFile, true));
         opts.setFilterPayees(getFilterPayees(mnyFile));
+        opts.setFilterSecurities(getFilterSecurities(mnyFile));
         opts.setFilterFlow(getFilterFlow());
+    }
+
+    /**
+     * Returns the set of filter security IDs based on the filter options.
+     *
+     * @param mnyFile The Money file instance.
+     * @return The set of filter security IDs, or null if no filter is applied.
+     */
+    @Nullable
+    public Set<Integer> getFilterSecurities(MnyFile mnyFile) {
+        if (filterOptions.filterSecurities.isEmpty()) {
+            return null;
+        }
+
+        Collection<MnySecurity> securities = mnyFile.getSecurities();
+        Set<Integer> securityIds = HashSet.newHashSet(securities.size());
+        Map<String, List<Integer>> securityNameToIds = HashMap.newHashMap(securities.size());
+        Set<Integer> includeIds = HashSet.newHashSet(filterOptions.filterSecurities.size());
+        Set<Integer> excludeIds = HashSet.newHashSet(filterOptions.filterSecurities.size());
+
+        for (MnySecurity security : securities) {
+            int hpay = security.getId();
+            securityIds.add(hpay);
+            securityNameToIds
+                    .computeIfAbsent(security.getName().toLowerCase(), k -> new ArrayList<>())
+                    .add(hpay);
+        }
+
+        for (String securityName : filterOptions.filterSecurities) {
+            if (securityName.isBlank()) {
+                String err =
+                        "There is a problem with '--security': '%s': %s".formatted(securityName, "cannot be blank");
+                throw new UserFacingException(err);
+            }
+
+            boolean isNegated = false;
+
+            if (securityName.startsWith("!")) {
+                securityName = securityName.substring(1);
+                isNegated = true;
+            }
+
+            String securityNameLC = securityName.toLowerCase();
+            List<Integer> searchIds = securityNameToIds.get(securityNameLC);
+
+            if (searchIds == null || searchIds.isEmpty()) {
+                // Prefix match if no exact match is found
+                searchIds = new ArrayList<>();
+                for (Map.Entry<String, List<Integer>> entry : securityNameToIds.entrySet()) {
+                    if (entry.getKey().startsWith(securityNameLC)) {
+                        searchIds.addAll(entry.getValue());
+                    }
+                }
+            }
+
+            if (searchIds.isEmpty()) {
+                String err =
+                        "There is a problem with '--security': '%s': %s".formatted(securityName, "No such security.");
+                throw new UserFacingException(err);
+            }
+
+            if (searchIds.size() > 1) {
+                List<String> choiceNames = new ArrayList<>(searchIds.size());
+                for (Integer id : searchIds) {
+                    MnySecurity p = mnyFile.getSecurity(id);
+                    Objects.requireNonNull(p);
+                    choiceNames.add(p.getName());
+                }
+
+                String choices = String.join("' or '", choiceNames);
+                String err = "There is a problem with '--security': '%s' is ambiguous. Did you mean: '%s'?"
+                        .formatted(securityName, choices);
+                throw new UserFacingException(err);
+            }
+
+            MnySecurity foundSecurity = mnyFile.getSecurity(searchIds.get(0));
+
+            Set<Integer> addToSecurityIds = (isNegated) ? excludeIds : includeIds;
+            addToSecurityIds.add(foundSecurity.getId());
+        }
+
+        if (!excludeIds.isEmpty()) {
+            if (includeIds.isEmpty()) {
+                includeIds.addAll(securityIds);
+            }
+            includeIds.removeAll(excludeIds);
+        }
+
+        if (includeIds.isEmpty()) {
+            throw new UserFacingException("No securities are selected.");
+        }
+
+        return Collections.unmodifiableSet(includeIds);
     }
 
     /**

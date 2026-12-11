@@ -48,6 +48,7 @@ public class OutputFilterOptions extends OutputFieldsOptions {
 
     private Set<Integer> filterCategories = Collections.emptySet();
     private Set<Integer> filterPayees = Collections.emptySet();
+    private Set<Integer> filterSecurities = Collections.emptySet();
     private FilterFlow filterFlow = FilterFlow.NET;
 
     // ------------------------------------------------------------------------
@@ -134,6 +135,25 @@ public class OutputFilterOptions extends OutputFieldsOptions {
     }
 
     /**
+     * Sets the filter securities.
+     *
+     * @param filterSecurities The set of security IDs to filter by, or null to clear the filter.
+     */
+    public void setFilterSecurities(@Nullable Set<Integer> filterSecurities) {
+        this.filterSecurities =
+                (filterSecurities != null) ? Collections.unmodifiableSet(filterSecurities) : Collections.emptySet();
+    }
+
+    /**
+     * Returns the filter securities.
+     *
+     * @return The set of security IDs used for filtering, or an empty set if no filter is applied.
+     */
+    public Set<Integer> getFilterSecurities() {
+        return filterSecurities;
+    }
+
+    /**
      * Sets the filter payees.
      *
      * @param filterPayees The set of payee IDs to filter by, or null to clear the filter.
@@ -200,6 +220,9 @@ public class OutputFilterOptions extends OutputFieldsOptions {
         }
         if (!filterPayees.isEmpty()) {
             filter = filter.and(tx -> filterPayees.contains(tx.getPayeeId()));
+        }
+        if (!filterSecurities.isEmpty()) {
+            filter = filter.and(tx -> filterSecurities.contains(tx.getSecurityId()));
         }
         if (filterFlow != FilterFlow.NET) {
             filter = filter.and(tx -> (filterFlow == FilterFlow.INFLOW) ? tx.isInflow() : !tx.isInflow());

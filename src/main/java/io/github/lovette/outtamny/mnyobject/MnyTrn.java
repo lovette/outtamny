@@ -168,6 +168,8 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
 
     private static final List<Integer> brokenTrnDates = new ArrayList<>();
 
+    private static final int SECURITY_NA = -1;
+
     // ------------------------------------------------------------------------
     // Properties
 
@@ -1006,6 +1008,15 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     public @Nullable Integer getXferTrnId() {
         Integer htrn = getXferToTrnId();
         return htrn != null ? htrn : getXferFromTrnId();
+    }
+
+    /**
+     * Returns the MnySecurity ID associated with this transaction, if any.
+     *
+     * @return The security ID, or null if no security is associated.
+     */
+    public Integer getSecurityId() {
+        return SECURITY_NA;
     }
 
     /**

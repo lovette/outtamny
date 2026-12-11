@@ -243,11 +243,7 @@ public class MnyInvestmentTrn extends MnyTrn {
         return InvestmentActivityType.of(act);
     }
 
-    /**
-     * Returns the MnySecurity ID associated with this transaction, if any.
-     *
-     * @return The security ID, or null if no security is associated.
-     */
+    @Override
     public Integer getSecurityId() {
         Integer hsec = getInt(FIELD_HSEC);
         Objects.requireNonNull(hsec, String.format("TRN(%d).hsec is null", getId()));
