@@ -216,7 +216,7 @@ account_name,account_type,status,current_balance
 
 ### Accounts Options
 
-The following options are available to the `accounts` command in addition to shared options for password, filtering, and output control.
+The following options are available to the `accounts` command in addition to the shared [Output Options](#output-options), [Filter Options](#filter-options) and [Password Options](#password-protection).
 
 | Option | Description |
 |--------|-------------|
@@ -262,7 +262,7 @@ category,"Charlie & May’s Joint Inv (Cash)","Charlie's 401(k) (Contributions)"
 
 ### Categories Options
 
-The following options are available to the `categories` command in addition to shared options for password, filtering, and output control.
+The following options are available to the `categories` command in addition to the shared [Output Options](#output-options), [Filter Options](#filter-options) and [Password Options](#password-protection).
 
 | Option | Description |
 |--------|-------------|
@@ -297,7 +297,7 @@ payee,"Charlie's 401(k) (Contributions)","Escrow Account","Woodgrove Bank Checki
 
 ### Payees Options
 
-The following options are available to the `payees` command in addition to shared options for password, filtering, and output control.
+The following options are available to the `payees` command in addition to the shared [Output Options](#output-options), [Filter Options](#filter-options) and [Password Options](#password-protection).
 
 | Option | Description |
 |--------|-------------|
