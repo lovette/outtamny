@@ -56,7 +56,7 @@ public class BasicTests extends LedgerCommandTestBase {
 
         assertThat(stderr()).startsWith("Exporting ledger").containsIgnoringNewLines("Escrow Account Ledger.csv");
         assertThat(listOutDirContents())
-                .hasSize(23)
+                .hasSize(22)
                 .contains(
                         "Escrow Account Ledger.csv",
                         "Home Loan Ledger.csv",
@@ -70,7 +70,7 @@ public class BasicTests extends LedgerCommandTestBase {
 
         assertThat(stderr()).startsWith("Exporting ledger").containsIgnoringNewLines("Escrow Account Ledger.csv");
         assertThat(listOutDirContents())
-                .hasSize(23)
+                .hasSize(22)
                 .contains(
                         "Escrow Account Ledger.csv",
                         "Home Loan Ledger.csv",
@@ -84,7 +84,7 @@ public class BasicTests extends LedgerCommandTestBase {
 
         assertThat(stderr()).startsWith("Exporting ledger").containsIgnoringNewLines("Escrow Account Ledger.json");
         assertThat(listOutDirContents())
-                .hasSize(23)
+                .hasSize(22)
                 .contains(
                         "Escrow Account Ledger.json",
                         "Home Loan Ledger.json",
@@ -98,7 +98,7 @@ public class BasicTests extends LedgerCommandTestBase {
 
         assertThat(stderr()).startsWith("Exporting ledger").containsIgnoringNewLines("Escrow Account Ledger.jsonl");
         assertThat(listOutDirContents())
-                .hasSize(23)
+                .hasSize(22)
                 .contains(
                         "Escrow Account Ledger.jsonl",
                         "Home Loan Ledger.jsonl",

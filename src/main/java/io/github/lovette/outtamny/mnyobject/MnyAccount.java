@@ -459,6 +459,15 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
     }
 
     /**
+     * Checks if this investment account is classified as a watch account.
+     *
+     * @return true if the account is a watch account, false otherwise
+     */
+    public boolean isWatchAccount() {
+        return getBool(FIELD_IS_WATCH);
+    }
+
+    /**
      * Creates a new transaction for this account with given field values.
      *
      * The returned transaction will not be fully initialized until after 'postLoad' is called.

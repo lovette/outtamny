@@ -17,7 +17,7 @@ public class SummaryTests extends AccountsCommandTestBase {
     @ParameterizedTest
     @ValueSource(strings = {"non-investment account balances.csv", "investment account balances.csv"})
     void testBankingAccountSummary(String csvName) throws IOException {
-        executeAccountsCommand("-vv", "--format", "csv", "--fields", "+accountId");
+        executeAccountsCommand("-vv", "--format", "csv", "--fields", "+accountId", "--include-watched");
 
         Path csvPath = resourcePath(csvName);
         Path outFile = tempOutDir.resolve("accounts.csv");

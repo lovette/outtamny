@@ -46,7 +46,7 @@ public class PartitionByAccountTests extends CategoriesCommandTestBase {
         assertThat(stdout()).isEmpty();
         assertThat(stderr()).startsWith("Exporting categories");
         assertThat(listOutDirContents())
-                .hasSize(18)
+                .hasSize(17)
                 .contains(outPath.getFileName().toString());
 
         List<JsonNode> rows = readJsonRows(outPath);

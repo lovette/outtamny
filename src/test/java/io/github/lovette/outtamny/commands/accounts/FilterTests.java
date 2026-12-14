@@ -170,4 +170,32 @@ public class FilterTests extends AccountsCommandTestBase {
         List<String> lines = out.lines().toList();
         assertThat(lines).hasSize(2);
     }
+
+    @Test
+    @DisplayName("accounts --account-type investment")
+    void testFilterInvestment() {
+        executeAccountsCommand(OUT_STDOUT, "--account-type", "investment");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(8);
+    }
+
+    @Test
+    @DisplayName("accounts --account-type investment")
+    void testFilterInvestmentIncludeWatched() {
+        executeAccountsCommand(OUT_STDOUT, "--account-type", "investment", "--include-watched");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(9);
+    }
 }

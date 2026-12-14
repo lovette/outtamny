@@ -46,7 +46,7 @@ public class PartitionByAccountTests extends PayeesCommandTestBase {
         assertThat(stdout()).isEmpty();
         assertThat(stderr()).startsWith("Exporting payees");
         assertThat(listOutDirContents())
-                .hasSize(18)
+                .hasSize(17)
                 .contains(outPath.getFileName().toString());
 
         List<JsonNode> rows = readJsonRows(outPath);

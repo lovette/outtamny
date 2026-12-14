@@ -48,7 +48,7 @@ public class FilterSecurityTests extends LedgerCommandTestBase {
         assertThat(out).isNotEmpty();
 
         List<String> lines = out.lines().toList();
-        assertThat(lines).hasSize(96);
+        assertThat(lines).hasSize(87);
     }
 
     @Test
@@ -70,6 +70,28 @@ public class FilterSecurityTests extends LedgerCommandTestBase {
     void testFilterSecurityInvestmentAccountNotSolo() {
         executeLedgerCommand(
                 OUT_STDOUT, "--account-type", "investment", "--security", "!Microsoft", "--prices", "only");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(615);
+    }
+
+    @Test
+    @DisplayName("ledger --account-type investment --security '!Microsoft' --prices only --include-watched")
+    void testFilterSecurityInvestmentAccountNotSoloIncludeWatched() {
+        executeLedgerCommand(
+                OUT_STDOUT,
+                "--account-type",
+                "investment",
+                "--security",
+                "!Microsoft",
+                "--prices",
+                "only",
+                "--include-watched");
 
         assertThat(stderr()).isEmpty();
 

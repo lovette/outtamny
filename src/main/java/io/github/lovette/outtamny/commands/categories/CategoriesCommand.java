@@ -248,6 +248,9 @@ public class CategoriesCommand extends SubcommandBase
                 categoriesById.put(c.getId(), c);
             });
 
+            // Investments to Watch don't have categories
+            accts = accts.stream().filter(acct -> !acct.isWatchAccount()).toList();
+
             // Order in the map dictates order in pivot table output.
             Map<Integer, AccountMonthlyRollup> totalsByAccount = LinkedHashMap.newLinkedHashMap(accts.size());
             for (MnyAccount acct : accts) {

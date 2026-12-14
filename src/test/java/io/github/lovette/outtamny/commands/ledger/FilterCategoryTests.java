@@ -47,7 +47,7 @@ public class FilterCategoryTests extends LedgerCommandTestBase {
         assertThat(out).isNotEmpty();
 
         List<String> lines = out.lines().toList();
-        assertThat(lines).hasSize(2046);
+        assertThat(lines).hasSize(2037);
         assertThat(lines.get(0)).startsWith(OutputFields.csv(OutputFields.Trn.ACCT_NAME) + ",");
     }
 

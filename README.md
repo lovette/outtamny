@@ -159,6 +159,7 @@ Filters control which transactions or accounts are included in the output.
 | `--flow=flow`                        | Limit transactions to inflow/credits or outflow/debits. Valid values: `net`, `inflow`, `outflow`, `credits`, `debits`. |
 | `--min-amount`, `--amount-min=amount` | Minimum absolute transaction amount (inclusive). Combine with '--flow' to limit transaction flow direction. |
 | `--max-amount`, `--amount-max=amount` | Maximum absolute transaction amount (inclusive). Combine with '--flow' to limit transaction flow direction. |
+| `--[no-]include-watched`          | Include 'Investments to Watch' account in the output. Default: false |
 
 ### Password Options
 

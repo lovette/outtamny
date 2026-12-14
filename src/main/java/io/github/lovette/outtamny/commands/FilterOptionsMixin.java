@@ -189,6 +189,14 @@ public class FilterOptionsMixin {
                 order = 26)
         @Nullable
         private BigDecimal filterAmountMax;
+
+        @Option(
+                names = "--include-watched",
+                negatable = true,
+                defaultValue = "false",
+                description = "Include 'Investments to Watch' account in the output. Default: ${DEFAULT-VALUE}",
+                order = 28)
+        private boolean includeWatchedInvestments;
     }
 
     // ------------------------------------------------------------------------
@@ -277,6 +285,10 @@ public class FilterOptionsMixin {
         if (!verbosityLevel.isAtLeast(Verbosity.DEBUG)) {
             accts.removeIf(acct -> acct.getId() == MnyAccount.DETACHED_ACCOUNT_ID);
             accts.removeIf(acct -> acct.getId() == MnyAccount.ORPHANED_ACCOUNT_ID);
+        }
+
+        if (!filterOptions.includeWatchedInvestments) {
+            accts.removeIf(MnyAccount::isWatchAccount);
         }
 
         Set<Integer> includeAccountIds = HashSet.newHashSet(accts.size());

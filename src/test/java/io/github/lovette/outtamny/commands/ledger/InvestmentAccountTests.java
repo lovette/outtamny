@@ -59,7 +59,7 @@ public class InvestmentAccountTests extends LedgerCommandTestBase {
         assertThat(out).isNotEmpty();
 
         List<String> lines = out.lines().toList();
-        assertThat(lines).hasSize(104);
+        assertThat(lines).hasSize(95);
 
         // Two investment accounts should have default investments columns
         // plus one for the account name.
