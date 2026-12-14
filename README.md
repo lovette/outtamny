@@ -21,11 +21,45 @@ Start by downloading the [latest release](https://github.com/lovette/outtamny/re
 curl -L -O https://github.com/lovette/outtamny/releases/latest/download/outtamny.jar
 ```
 
-Then export transactions to CSV format for an existing Money file:
+The `accounts` command defaults to writing an `accounts.csv` summary with the balance for each open account, in the same directory as the Money file. The `--totals` option adds a row with the total balance across all accounts. If your Money file is [password protected](#password-protection), use one of the `--password` options to provide the password.
+
+```shell
+java -jar outtamny.jar accounts --totals /path/to/your-file.mny
+```
+
+The `ledger` command defaults to writing a set of comma-delimited transaction files, one for each open account:
 
 ```shell
 java -jar outtamny.jar ledger /path/to/your-file.mny
 ```
+
+Set `--account-status` to `all` to include closed accounts in the output. Use the `--out` option to specify a different location for the output files. For example, to write the ledger files to a different directory:
+
+```shell
+java -jar outtamny.jar ledger --out /path/to/existing/directory /path/to/your-file.mny
+```
+
+Set `--out` to a file path to write combined transactions for the accounts to a single file at that specific location:
+
+```shell
+java -jar outtamny.jar ledger --out /path/to/a/file.csv /path/to/your-file.mny
+```
+
+Some commands support partitions and pivots. Partitioning allows you to split output files based on a scheme, while pivoting allows you to reorganize the output based on a dimension.
+
+Run the `categories` command with the `--by` (or `--partition-by`) option set to `account` to summarize categories by account and write one file for each account.
+
+```shell
+java -jar outtamny.jar categories --by account /path/to/your-file.mny
+```
+
+Combine the `--pivot` option with `--by` to write one file for each account that has a column for each specified dimension (e.g., `year`). (Take away the `--by` option to get a pivot summary across all accounts.)
+
+```shell
+java -jar outtamny.jar categories --by account --pivot year /path/to/your-file.mny
+```
+
+The partition and pivot for `categories` and `payees` can each be set to `none`, `account`, `year`, `month`. The `ledger` command support partitions `none` and `account`, and does not support pivots. The filenames for output files can be controlled with [filename template patterns](#filename-template-patterns).
 
 See the [Commands](#commands) section below for a list of available commands and review each command for usage details and options.
 
@@ -157,9 +191,9 @@ Filters control which transactions or accounts are included in the output.
 | `--pay`, `--payee=name[,name...]`    | Limit transactions to given payee. Can be specified multiple times. Prefix with `!` to exclude payees. |
 | `--sec`, `--security=name[,name...]` | Limit transactions to given security. Can be specified multiple times. Prefix with `!` to exclude securities. |
 | `--flow=flow`                        | Limit transactions to inflow/credits or outflow/debits. Valid values: `net`, `inflow`, `outflow`, `credits`, `debits`. |
-| `--min-amount`, `--amount-min=amount` | Minimum absolute transaction amount (inclusive). Combine with '--flow' to limit transaction flow direction. |
-| `--max-amount`, `--amount-max=amount` | Maximum absolute transaction amount (inclusive). Combine with '--flow' to limit transaction flow direction. |
-| `--[no-]include-watched`          | Include 'Investments to Watch' account in the output. Default: false |
+| `--min-amount`, `--amount-min=amount` | Minimum absolute transaction amount (inclusive). Combine with `--flow` to limit transaction flow direction. |
+| `--max-amount`, `--amount-max=amount` | Maximum absolute transaction amount (inclusive). Combine with `--flow` to limit transaction flow direction. |
+| `--[no-]include-watched`          | Include the *Investments to Watch* account in the output. Default: false |
 
 ### Password Options
 
@@ -174,7 +208,7 @@ Each command accepts various options for specifying the password for the Money d
 
 ### Output Fields
 
-Each export command has a number of output fields available. Fields are customized using the `--field` option. The output of `--help` will show all available fields for the specific command. Prefix fields with '+' to append the field or `-` to remove it. A field without a prefix resets the selection. Field names can be customized using the format `field=label`. The default field set can be referenced as `default`.
+Each export command has a number of output fields available. Fields are customized using the `--field` option. The output of `--help` will show all available fields for the specific command. Prefix fields with `+` to append the field or `-` to remove it. A field without a prefix resets the selection. Field names can be customized using the format `field=label`. The default field set can be referenced as `default`.
 
 ## `accounts` command
 
@@ -279,8 +313,8 @@ The following options are available to the `categories` command in addition to t
 | Option | Description |
 |--------|-------------|
 | `-f`, `--format=format`        | Output format. Valid values: `plain`, `csv`, `json`, `jsonl`. |
-| `--by`, `--partition-by=scheme` | Output file partition scheme. Valid values: `none`,` account`, `year`, `month`. |
-| `--pivot=scheme`         | Output pivot scheme. Valid values: `none`,` account`, `year`, `month`. |
+| `--by`, `--partition-by=scheme` | Output file partition scheme. Valid values: `none`, `account`, `year`, `month`. |
+| `--pivot=scheme`         | Output pivot scheme. Valid values: `none`, `account`, `year`, `month`. |
 | `--[no-]totals`          | Include grand total in the output. |
 
 The output of `--help` will show all available options for a given command.
