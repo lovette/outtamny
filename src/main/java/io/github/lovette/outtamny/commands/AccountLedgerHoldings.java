@@ -108,7 +108,7 @@ public class AccountLedgerHoldings {
                 break;
             case REMOVE_SHARES, TRANSFER_OUT, EXPIRE_ESO:
                 Objects.requireNonNull(qty);
-                validState(price == null);
+                validState(price == null || price.compareTo(BigDecimal.ZERO) == 0);
                 currentQty = MnyObject.decimalSub(currentQty, qty);
                 break;
             case GRANT:
