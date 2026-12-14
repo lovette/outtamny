@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 public class FilterTests extends AccountsCommandTestBase {
 
     @Test
-    @DisplayName("categories --account-status closed")
+    @DisplayName("accounts --account-status closed")
     void testFilterAccountClosed() {
         executeAccountsCommand(1, OUT_STDOUT, "--account-status", "closed");
 
@@ -19,6 +19,7 @@ public class FilterTests extends AccountsCommandTestBase {
 
     @Test
     @DisplayName("accounts --account '42'")
+    @SuppressWarnings("java:S5976")
     void testFilterAccountSolo() {
         executeAccountsCommand(OUT_STDOUT, "--account", "42");
 
