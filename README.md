@@ -223,6 +223,7 @@ The following options are available to the `accounts` command in addition to the
 |--------|-------------|
 | `-f`, `--format=format` | Output format. Valid values: `plain`, `csv`, `json`, `jsonl`. |
 | `--rollup=scheme`       | Aggregation rollup scheme. Valid values: `none`, `sweep`, `type`, `net`. Default: `sweep` |
+| `--[no-]totals`         | Include grand total in the output. |
 
 The output of `--help` will show all available options for a given command.
 

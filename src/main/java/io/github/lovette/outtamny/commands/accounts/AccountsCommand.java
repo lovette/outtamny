@@ -8,6 +8,7 @@ import io.github.lovette.outtamny.SharedUtils.Verbosity;
 import io.github.lovette.outtamny.UserFacingException;
 import io.github.lovette.outtamny.commands.AccountLedger;
 import io.github.lovette.outtamny.commands.AccountLedgerOptions;
+import io.github.lovette.outtamny.commands.AccountMonthlyRollup;
 import io.github.lovette.outtamny.commands.BankingAccountLedger;
 import io.github.lovette.outtamny.commands.ExportableCommand;
 import io.github.lovette.outtamny.commands.FilterOptionsMixin;
@@ -15,6 +16,7 @@ import io.github.lovette.outtamny.commands.InvestmentAccountLedger;
 import io.github.lovette.outtamny.commands.MnyFileMixin;
 import io.github.lovette.outtamny.commands.OutPath;
 import io.github.lovette.outtamny.commands.OutputFields;
+import io.github.lovette.outtamny.commands.PivotableCommand;
 import io.github.lovette.outtamny.commands.SubcommandBase;
 import io.github.lovette.outtamny.mnyobject.MnyAccount;
 import io.github.lovette.outtamny.mnyobject.MnyAccountType;
@@ -24,6 +26,7 @@ import io.github.spannm.jackcess.Database;
 import io.github.spannm.jackcess.encrypt.InvalidCredentialsException;
 import java.io.IOException;
 import java.lang.invoke.MethodHandles;
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
@@ -34,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Callable;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +49,8 @@ import picocli.CommandLine.Option;
 import picocli.CommandLine.Spec;
 
 @Command(name = "accounts", description = "Export accounts summary as CSV, JSON and JSONL.")
-public class AccountsCommand extends SubcommandBase implements Callable<Integer>, ExportableCommand {
+public class AccountsCommand extends SubcommandBase
+        implements Callable<Integer>, ExportableCommand, PivotableCommand<MnyAccount> {
 
     // ------------------------------------------------------------------------
     // Mixins
@@ -94,6 +99,13 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
                 defaultValue = "sweep",
                 order = 4)
         private RollupBy rollupBy = RollupBy.SWEEP;
+
+        @Option(
+                names = {"--totals"},
+                description = "Include grand total in the output.",
+                negatable = true,
+                order = 8)
+        private boolean includeGrandTotal;
     }
 
     // ------------------------------------------------------------------------
@@ -154,6 +166,9 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
     @Nullable
     private Map<Integer, AccountLedger> sweepLedgersByAcct;
 
+    @Nullable
+    private AccountLedgerOptions outputOptions;
+
     // ------------------------------------------------------------------------
     // CommandSpec hook
 
@@ -200,13 +215,13 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
                 cmdOptions.rollupBy = RollupBy.NONE;
             }
 
-            AccountLedgerOptions opts = createLedgerOptions();
-            validateOutputOption(opts);
+            outputOptions = createLedgerOptions();
+            validateOutputOption(outputOptions);
 
             Map<Integer, AccountLedger> ledgersByAcct = LinkedHashMap.newLinkedHashMap(accts.size());
 
             for (MnyAccount acct : accts) {
-                AccountLedger ledger = createLedger(acct, opts);
+                AccountLedger ledger = createLedger(acct, outputOptions);
                 ledgersByAcct.put(acct.getId(), ledger);
 
                 // Iterate through transactions for the account to calculate balances
@@ -217,13 +232,23 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
             if (!invAccts.isEmpty()) {
                 // Ensure related sweep accounts have a ledger even if they are not directly
                 // included in account filters e.g. "--account-type investment --rollup sweep".
-                initSweepLedgers(invAccts, ledgersByAcct, opts);
+                initSweepLedgers(invAccts, ledgersByAcct, outputOptions);
             }
 
             Collection<AccountLedger> ledgers = rollupLedgers(cmdOptions.rollupBy, ledgersByAcct);
             validState(!ledgers.isEmpty());
 
-            exportAccountsSummary(outDirOrFilePath, ledgers);
+            Map<Integer, MnyAccount> acctById = ledgers.stream()
+                    .collect(Collectors.toMap(l -> l.getAccount().getId(), AccountLedger::getAccount));
+
+            if (plainOutput) {
+                // We can simplify the output if only a plain text account field is output
+                doPlainOutput(outDirOrFilePath, acctById.values().stream().toList());
+            } else {
+                Map<Integer, AccountMonthlyRollup> totalsByAccount = createAccountMonthlyRollups(acctById);
+                partitionAndPivot(
+                        outDirOrFilePath, PivotablePartitionBy.NONE, PivotablePivotBy.NONE, acctById, totalsByAccount);
+            }
 
         } catch (InvalidCredentialsException _) {
             logger.error("Invalid password for the Money data file.");
@@ -320,30 +345,31 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
     }
 
     /**
-     * Exports a summary of the specified accounts to the output.
+     * Creates monthly rollups for the given collection of accounts.
      *
-     * @param mnyFile The Money file instance containing the accounts.
-     * @param accts The collection of accounts to be exported.
-     * @throws IOException If an I/O error occurs while writing the output.
+     * @param accts A map of account IDs to their corresponding accounts.
+     * @return A map of account IDs to their corresponding monthly rollups.
      */
-    private void exportAccountsSummary(OutPath outDirOrFilePath, Collection<AccountLedger> ledgers) throws IOException {
-        // All accounts have the same ledger options.
-        AccountLedgerOptions opts = ledgers.iterator().next().getOpts();
-        Map<String, String> outputColumns = getOutputFields(opts);
+    private Map<Integer, AccountMonthlyRollup> createAccountMonthlyRollups(Map<Integer, MnyAccount> accts) {
+        Map<Integer, AccountMonthlyRollup> totalsByAccount = LinkedHashMap.newLinkedHashMap(accts.size());
 
-        List<MnyAccount> accts = ledgers.stream().map(AccountLedger::getAccount).toList();
-
-        if (outDirOrFilePath.isStdout()) {
-            outputCollection(cmdOptions.outputFormat, stdOut(), accts, outputColumns, mny.getIncludeBom());
-        } else {
-            Path outPath = outDirOrFilePath.toAbsolutePath();
-
-            if (getVerbosityLevel().isAtLeast(Verbosity.INFO)) {
-                logger.info("Exporting summary to '{}'.", outPath);
-            }
-
-            outputCollection(cmdOptions.outputFormat, outPath, accts, outputColumns, mny.getIncludeBom());
+        // AccountMonthlyRollup doesn't fit the account summary perfectly, and partitioning and pivoting is not
+        // supported yet, but this is the easiest way to get a "Grand Total" row, and sets us up for pivoting in the
+        // future.
+        for (MnyAccount acct : accts.values()) {
+            AccountMonthlyRollup r = new AccountMonthlyRollup(acct, accts.size());
+            r.add(acct);
+            totalsByAccount.put(acct.getId(), r);
         }
+
+        return Collections.unmodifiableMap(totalsByAccount);
+    }
+
+    /**
+     * Outputs accounts using default columns without any transaction rollup, pivoting or partitioning.
+     */
+    private void doPlainOutput(OutPath outPath, Collection<MnyAccount> accts) throws IOException {
+        outputPartition(outPath, accts, Collections.emptyMap());
     }
 
     /**
@@ -484,5 +510,79 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
         }
 
         return Collections.unmodifiableCollection(ledgerForType.values());
+    }
+
+    /**
+     * Returns the output fields based on the output format.
+     *
+     * @param pivotFields Any pivot fields to append to default output fields.
+     * @return An unmodifiable map of output fields with their corresponding labels.
+     */
+    public Map<String, String> getOutputFields(Map<String, String> pivotFields) {
+        Objects.requireNonNull(outputOptions);
+
+        Map<String, String> defaultLabels =
+                cmdOptions.outputFormat == OutputFormat.CSV ? FIELD_LABELS_CSV : FIELD_LABELS_JSON;
+
+        Map<String, String> outputFields = outputOptions.getOutputFields(defaultLabels);
+
+        if (!pivotFields.isEmpty()) {
+            Map<String, String> combinedFields = new LinkedHashMap<>(outputFields);
+            combinedFields.putAll(pivotFields);
+            outputFields = Collections.unmodifiableMap(combinedFields);
+        }
+
+        return outputFields;
+    }
+
+    // ------------------------------------------------------------------------
+    // Abstract methods
+
+    @Override
+    public void outputPartition(OutPath outPath, Collection<MnyAccount> accts, Map<String, String> pivotFields)
+            throws IOException {
+
+        if (accts.isEmpty()) {
+            return; // Nothing to output
+        }
+
+        Map<String, String> outputFields = getOutputFields(pivotFields);
+
+        if (outPath.isStdout()) {
+            outputCollection(cmdOptions.outputFormat, stdOut(), accts, outputFields, mny.getIncludeBom());
+        } else {
+            Path path = outPath.toAbsolutePath();
+
+            if (getVerbosityLevel().isAtLeast(Verbosity.INFO)) {
+                logger.info("Exporting summary to '{}'.", path);
+            }
+
+            outputCollection(cmdOptions.outputFormat, path, accts, outputFields, mny.getIncludeBom());
+        }
+    }
+
+    @Override
+    public boolean includeGrandTotal() {
+        return cmdOptions.includeGrandTotal;
+    }
+
+    @Override
+    public MnyAccount createGrandTotalObject(BigDecimal amt) {
+        Objects.requireNonNull(mnyFile);
+        MnyAccount acct = new MnyAccount(Collections.emptyMap());
+        acct.init(); // postLoad is unnecessary; we don't need to initalize any other properties
+        acct.setName(OutputFields.FIELD_PIVOT_TOTAL_ROW_NAME);
+        acct.setBalance(amt);
+        return acct;
+    }
+
+    @Override
+    public void setAmount(MnyAccount acct, BigDecimal amt) {
+        acct.setBalance(amt);
+    }
+
+    @Override
+    public void setAmount(MnyAccount acct, String field, BigDecimal amt) {
+        acct.put(field, acct.formatAmount(amt));
     }
 }

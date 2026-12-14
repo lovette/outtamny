@@ -119,7 +119,7 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
         super(row);
     }
 
-    protected MnyAccount(Map<String, Object> map) {
+    public MnyAccount(Map<String, Object> map) {
         super(map);
     }
 

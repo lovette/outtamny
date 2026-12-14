@@ -4,6 +4,7 @@ import io.github.lovette.outtamny.mnyobject.IMnyAccount;
 import io.github.lovette.outtamny.mnyobject.MnyObject;
 import io.github.lovette.outtamny.mnyobject.MnyTrn;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.YearMonth;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -53,6 +54,18 @@ public class AccountMonthlyRollup {
         rollupByYearMonth
                 .computeIfAbsent(ym, k -> new EntityRollupTotals(entityCount))
                 .add(entityId, trn.getAmount());
+    }
+
+    /**
+     * Adds the balance of the given account to the entity totals for the current year and month.
+     *
+     * @param acct The account whose balance is to be added.
+     */
+    public void add(IMnyAccount acct) {
+        YearMonth ym = YearMonth.now(Clock.systemUTC());
+        rollupByYearMonth
+                .computeIfAbsent(ym, k -> new EntityRollupTotals(entityCount))
+                .add(acct.getId(), acct.getBalance());
     }
 
     /**
