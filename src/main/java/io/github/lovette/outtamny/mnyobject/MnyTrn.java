@@ -445,7 +445,6 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
                 .append(FIELD_PAYEE_SZ, get(FIELD_PAYEE_SZ))
                 .append(FIELD_CATEGORY, get(FIELD_CATEGORY))
                 .append(FIELD_AMOUNT, get(FIELD_AMOUNT))
-                .append(FIELD_HSEC, get(FIELD_HSEC))
                 .toString();
     }
 
@@ -525,22 +524,12 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
     }
 
     /**
-     * Returns whether this transaction is marked as only a security transaction.
-     * (As opposed to other investment transactions that are also flagged as transfers.)
+     * Returns whether this transaction is an ephemeral price update.
      *
-     * @return True if this transaction is only a security transaction, false otherwise.
+     * @return True if this transaction is an ephemeral price update, false otherwise.
      */
     public boolean isPriceUpdate() {
         return false;
-    }
-
-    /**
-     * Returns whether this transaction is marked as a security transfer.
-     *
-     * @return True if this transaction is a security transfer, false otherwise.
-     */
-    public boolean isSecurityXfer() {
-        return getFlags().isSecurityXfer();
     }
 
     /**
@@ -719,29 +708,6 @@ public class MnyTrn extends MnyObject implements Comparable<MnyTrn> {
      */
     public boolean isInflow() {
         return getBool(FIELD_INFLOW);
-    }
-
-    /**
-     * Checks if this transaction is a non-cash transaction.
-     *
-     * Non-cash transactions include Add Shares, Remove Shares, Stock Splits, and Transfer Shares,
-     * which adjust share quantity without affecting the cash balance.
-     *
-     * @return True if the transaction is non-cash, false otherwise.
-     * @see affectsCashBalance
-     */
-    public boolean isNonCash() {
-        return false;
-    }
-
-    /**
-     * Checks if this transaction affects the cash balance.
-     *
-     * @return True if the transaction affects the cash balance, false otherwise.
-     * @see isNonCash
-     */
-    public boolean affectsCashBalance() {
-        return !isNonCash();
     }
 
     /**

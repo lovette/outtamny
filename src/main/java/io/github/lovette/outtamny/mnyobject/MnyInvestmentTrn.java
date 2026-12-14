@@ -7,12 +7,9 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.jspecify.annotations.Nullable;
@@ -21,74 +18,6 @@ import org.jspecify.annotations.Nullable;
  * Represents a transaction involving a security in the Money database.
  */
 public class MnyInvestmentTrn extends MnyTrn {
-
-    // ------------------------------------------------------------------------
-    // InvestmentActivityType
-
-    public enum InvestmentActivityType {
-        NULL(-1, "NULL"), // column is declared NOT NULL
-        BUY(1, "Buy"),
-        SELL(2, "Sell"),
-        DIVIDEND(3, "Dividend"),
-        INTEREST(4, "Interest"),
-        OTHER_INCOME(6, "Other Income"),
-        RETURN_OF_CAPITAL(8, "Return of Capital"),
-        REINVEST_DIVIDEND(9, "Reinvest Dividend"),
-        REINVEST_INTEREST(10, "Reinvest Interest"),
-        ADD_SHARES(12, "Add Shares"),
-        REMOVE_SHARES(13, "Remove Shares"),
-        GRANT(17, "Grant"),
-        VEST(18, "Vest"),
-        EXPIRE_ESO(20, "Expire (ESOs)"),
-        ST_CG_DIST(24, "S-Term CG Dist"),
-        LT_CG_DIST(26, "L-Term CG Dist"),
-        REINVEST_ST_CG_DIST(27, "Reinvest S-Term CG Dist"),
-        REINVEST_LT_CG_DIST(29, "Reinvest L-Term CG Dist"),
-        TRANSFER_IN(32, "Transfer In"), // See also MnyTrnGrfttFlags.INVESTMENT_XFER
-        TRANSFER_OUT(33, "Transfer Out"), // See also MnyTrnGrfttFlags.INVESTMENT_XFER
-        UNIDENTIFIED(99, "Other activity"),
-        PRICE_UPDATE(999, "Price update"); // Internal use for price update transactions
-
-        private final int act; // TRN.act
-        private final String name;
-
-        private static final Map<Integer, InvestmentActivityType> INT_TO_TYPE = Arrays.stream(values())
-                .collect(Collectors.toUnmodifiableMap(InvestmentActivityType::getInt, Function.identity()));
-
-        InvestmentActivityType(int accountType, String name) {
-            this.act = accountType;
-            this.name = name;
-        }
-
-        /**
-         * Returns the InvestmentActivityType corresponding to the given integer activity type.
-         * If the type is not recognized, it defaults to UNIDENTIFIED.
-         *
-         * @param level the integer activity type value
-         * @return the corresponding InvestmentActivityType enum value
-         */
-        public static InvestmentActivityType of(int level) {
-            return INT_TO_TYPE.getOrDefault(level, UNIDENTIFIED);
-        }
-
-        /**
-         * Returns the integer activity type associated with this InvestmentActivityType.
-         *
-         * @return the integer activity type
-         */
-        public int getInt() {
-            return act;
-        }
-
-        /**
-         * Returns the name of this InvestmentActivityType.
-         *
-         * @return the name of the activity type
-         */
-        public String getName() {
-            return name;
-        }
-    }
 
     // ------------------------------------------------------------------------
     // Static properties
@@ -134,7 +63,10 @@ public class MnyInvestmentTrn extends MnyTrn {
         BigDecimal qty = getDecimal(FIELD_SEC_QTY);
         BigDecimal price = getDecimal(FIELD_SEC_PRICE);
 
-        put(FIELD_SEC_ACT_SZ, getActivityType().getName());
+        // These are initialized while transaction are being loaded:
+        // FIELD_SEC_NAME
+        // FIELD_SEC_SYMBOL
+        // FIELD_SEC_ACT_SZ
 
         // We duplicate FIELD_AMOUNT so investment account ledger
         // output fields can be labeled "total" instead of "amount".
@@ -159,16 +91,17 @@ public class MnyInvestmentTrn extends MnyTrn {
         Integer act = getInt(FIELD_SEC_ACT);
         validState(act != null, "TRN(%d).act is null", getId());
 
-        MnyInvestmentTrn.InvestmentActivityType iact = getActivityType();
-        validState(iact != InvestmentActivityType.NULL, "TRN(%d).act is null", getId());
+        MnyInvestmentActivityType iact = getActivityType();
+        boolean xfer =
+                (iact == MnyInvestmentActivityType.TRANSFER_IN || iact == MnyInvestmentActivityType.TRANSFER_OUT);
 
+        validState(iact != MnyInvestmentActivityType.NULL, "TRN(%d).act is null", getId());
         if (isSecurityXfer()) {
             validState(isZero(), "TRN(%d) security transfer should have zero amount", getId());
-            validState(
-                    iact == MnyInvestmentTrn.InvestmentActivityType.TRANSFER_IN
-                            || iact == MnyInvestmentTrn.InvestmentActivityType.TRANSFER_OUT,
-                    "TRN(%d) security transfer should be a security transfer activity",
-                    getId());
+            validState(xfer, "TRN(%d) security transfer should have a security transfer activity", getId());
+        }
+        if (xfer) {
+            validState(isSecurityXfer(), "TRN(%d) transfer in/out should be flagged as a security transfer", getId());
         }
     }
 
@@ -176,6 +109,9 @@ public class MnyInvestmentTrn extends MnyTrn {
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
                 .appendSuper(super.toString())
+                .append(FIELD_HSEC, get(FIELD_HSEC))
+                .append(FIELD_SEC_NAME, get(FIELD_SEC_NAME))
+                .append(FIELD_SEC_ACT_SZ, get(FIELD_SEC_ACT_SZ))
                 .append(FIELD_SEC_PRICE, get(FIELD_SEC_PRICE))
                 .append(FIELD_SEC_QTY, get(FIELD_SEC_QTY))
                 .append(FIELD_COMMISSION, get(FIELD_COMMISSION))
@@ -185,19 +121,21 @@ public class MnyInvestmentTrn extends MnyTrn {
     /**
      * Returns the price of the investment transaction.
      *
-     * @return The price as a BigDecimal. Returns BigDecimal.ZERO if the price is not set.
+     * @return The price as a BigDecimal or null if the price is not set.
      */
+    @Nullable
     public BigDecimal getPrice() {
-        return getDecimalOrZero(FIELD_SEC_PRICE);
+        return getDecimal(FIELD_SEC_PRICE);
     }
 
     /**
      * Returns the quantity of the investment transaction.
      *
-     * @return The quantity as a BigDecimal. Returns BigDecimal.ZERO if the quantity is not set.
+     * @return The quantity as a BigDecimal or null if the quantity is not set.
      */
+    @Nullable
     public BigDecimal getQty() {
-        return getDecimalOrZero(FIELD_SEC_QTY);
+        return getDecimal(FIELD_SEC_QTY);
     }
 
     /**
@@ -205,7 +143,7 @@ public class MnyInvestmentTrn extends MnyTrn {
      *
      * @return The commission as a BigDecimal. Returns BigDecimal.ZERO if the commission is not set.
      */
-    public BigDecimal getCommission() {
+    public BigDecimal getCommissionOrZero() {
         return getDecimalOrZero(FIELD_COMMISSION).add(getDecimalOrZero(FIELD_COMMISSION_USER));
     }
 
@@ -234,13 +172,13 @@ public class MnyInvestmentTrn extends MnyTrn {
     /**
      * Returns the investment activity for this transaction.
      *
-     * @return The investment activity as an InvestmentActivityType enum value.
+     * @return The investment activity as an MnyInvestmentActivityType enum value.
      * @throws IllegalStateException if the investment activity is not set.
      */
-    public InvestmentActivityType getActivityType() {
+    public MnyInvestmentActivityType getActivityType() {
         Integer act = getInt(FIELD_SEC_ACT);
         Objects.requireNonNull(act, String.format("TRN(%d).act is null", getId()));
-        return InvestmentActivityType.of(act);
+        return MnyInvestmentActivityType.of(act);
     }
 
     @Override
@@ -258,8 +196,11 @@ public class MnyInvestmentTrn extends MnyTrn {
     public void setSecurity(MnySecurity sec) {
         validState(sec.getId() == getSecurityId(), "TRN(%d): Security ID mismatch", getId());
 
+        // These are initialized here instead of postLoad because these properties
+        // are referenced while transactions are being loaded, prior to postLoad being invoked.
         put(FIELD_SEC_NAME, sec.getName());
         put(FIELD_SEC_SYMBOL, sec.getSymbol());
+        put(FIELD_SEC_ACT_SZ, getActivityType().getName());
     }
 
     /**
@@ -268,7 +209,7 @@ public class MnyInvestmentTrn extends MnyTrn {
      * @param update The stock split update to apply to this transaction.
      */
     public void markAsBeenSplit(MnySecurityPrice update) {
-        validState(affectsCashBalance(), "Investment transaction is noncash and cannot be split");
+        validState(affectsCash(), "Investment transaction is noncash and cannot be split");
         validState(!hasBeenSplit(), "Investment transaction already marked as been split");
 
         // Append "s" to the security price to indicate it has been split.
@@ -295,7 +236,7 @@ public class MnyInvestmentTrn extends MnyTrn {
      * @return A descriptive string for the investment activity.
      */
     public String describeActivity() {
-        InvestmentActivityType act = getActivityType();
+        MnyInvestmentActivityType act = getActivityType();
         BigDecimal price = getDecimal(FIELD_SEC_PRICE);
         BigDecimal qty = getDecimal(FIELD_SEC_QTY);
 
@@ -332,16 +273,88 @@ public class MnyInvestmentTrn extends MnyTrn {
     }
 
     @Override
-    public boolean isNonCash() {
-        return switch (getActivityType()) {
-            case ADD_SHARES, REMOVE_SHARES, TRANSFER_IN, TRANSFER_OUT -> true;
-            default -> isSecurityXfer();
-        };
+    public boolean isPriceUpdate() {
+        return getActivityType().isPriceUpdate();
     }
 
-    @Override
-    public boolean isPriceUpdate() {
-        return (getActivityType() == InvestmentActivityType.PRICE_UPDATE);
+    /**
+     * Returns whether this transaction is marked as a security transfer.
+     *
+     * @return True if this transaction is a security transfer, false otherwise.
+     */
+    public boolean isSecurityXfer() {
+        return getFlags().isSecurityXfer();
+    }
+
+    /**
+     * Checks if this transaction affects the cash balance.
+     *
+     * Includes buys, sells and dividends.
+     *
+     * @return True if the transaction affects the cash balance, false otherwise.
+     * @see affectsHoldings
+     */
+    public boolean affectsCash() {
+        return getActivityType().affectsCash();
+    }
+
+    /**
+     * Checks if this transaction affects the holdings.
+     *
+     * Includes buys, sells and share transfers.
+     *
+     * @return True if the transaction affects the holdings, false otherwise.
+     * @see affectsCash
+     */
+    public boolean affectsHoldings() {
+        return getActivityType().affectsHoldings();
+    }
+
+    /**
+     * Determines if this transaction is a trade, meaning it exchanges cash for shares or vice versa.
+     *
+     * Includes buys and sells.
+     *
+     * @return True if the transaction is a trade, false otherwise.
+     */
+    public boolean isTrade() {
+        return affectsCash() && affectsHoldings();
+    }
+
+    /**
+     * Determines if this transaction only affects cash without changing share count.
+     *
+     * Includes dividends and interest.
+     *
+     * @return True if the transaction is cash-only, false otherwise.
+     */
+    public boolean isCashOnly() {
+        return affectsCash() && !affectsHoldings();
+    }
+
+    /**
+     * Determines if this transaction only affects share holdings without changing cash balance.
+     *
+     * Includes add/remove shares, share transfers, and splits.
+     *
+     * @return True if the transaction is share-only, false otherwise.
+     */
+    public boolean isShareOnly() {
+        return !affectsCash() && affectsHoldings();
+    }
+
+    /**
+     * Determines if this transaction has an associated amount.
+     *
+     * @return True if the transaction has an amount, false otherwise.
+     */
+    public boolean hasAmount() {
+        if (getActivityType() == MnyInvestmentActivityType.ADD_SHARES) {
+            // Price is optional for Add Shares
+            return getDecimal(FIELD_SEC_PRICE) != null;
+        }
+
+        return !isShareOnly();
     }
 
     /**
@@ -364,7 +377,12 @@ public class MnyInvestmentTrn extends MnyTrn {
             String pre = sp.getString(FIELD_SEC_SPLIT_SHRPRE);
             Objects.requireNonNull(post);
             Objects.requireNonNull(pre);
+
             szPrice = "%s for %s".formatted(post, pre);
+
+            // This denotes a stock split and has no price so we don't regard as a price update.
+            put(FIELD_SEC_ACT, MnyInvestmentActivityType.PRICE_UPDATE_SPLIT.getInt());
+            put(FIELD_SEC_ACT_SZ, getActivityType().getName());
         }
 
         put(FIELD_SEC_PRICE, price);
@@ -386,7 +404,7 @@ public class MnyInvestmentTrn extends MnyTrn {
             int htrn,
             LocalDateTime dt,
             MnySecurity sec,
-            MnyInvestmentTrn.InvestmentActivityType act,
+            MnyInvestmentActivityType act,
             @Nullable String memo) {
 
         super.setTrnBasics(hacct, htrn, dt, MnyPayee.UNASSIGNED_PAYEE_ID, null, memo, getAmount());

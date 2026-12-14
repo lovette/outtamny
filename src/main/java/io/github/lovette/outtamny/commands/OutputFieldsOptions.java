@@ -58,6 +58,56 @@ public class OutputFieldsOptions {
     }
 
     /**
+     * Constructs a new OutputFieldsOptions instance by copying the fields from another instance.
+     *
+     * @param other The OutputFieldsOptions instance to copy from.
+     */
+    public OutputFieldsOptions(OutputFieldsOptions other) {
+        this(other.getDefaultFields(), other.getSchemaFields(), other.getExtraFields(), other.getJsonFieldMap());
+        this.outputFields = other.outputFields != null ? Collections.unmodifiableMap(other.outputFields) : null;
+        this.filterFields.clear();
+        if (other.filterFields != null) {
+            this.filterFields.addAll(other.filterFields);
+        }
+    }
+
+    /**
+     * Returns the default fields.
+     *
+     * @return The collection of default fields.
+     */
+    public Collection<String> getDefaultFields() {
+        return Collections.unmodifiableCollection(defaultFields);
+    }
+
+    /**
+     * Returns the schema fields.
+     *
+     * @return The collection of schema fields.
+     */
+    public Collection<String> getSchemaFields() {
+        return Collections.unmodifiableCollection(schemaFields);
+    }
+
+    /**
+     * Returns the extra fields.
+     *
+     * @return The collection of extra fields.
+     */
+    public Collection<String> getExtraFields() {
+        return Collections.unmodifiableCollection(extraFields);
+    }
+
+    /**
+     * Returns the JSON field map.
+     *
+     * @return The map of JSON field mappings.
+     */
+    public Map<String, String> getJsonFieldMap() {
+        return Collections.unmodifiableMap(jsonFieldLabels);
+    }
+
+    /**
      * Sets the filter fields.
      *
      * @param filterFields The collection of filter fields to set, null to clear fields.

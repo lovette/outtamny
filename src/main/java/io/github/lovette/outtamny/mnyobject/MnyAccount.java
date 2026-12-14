@@ -219,6 +219,15 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
     }
 
     /**
+     * Sets the name of the account.
+     *
+     * @param name the new name for the account.
+     */
+    public void setName(String name) {
+        put(FIELD_NAME_SZ, name);
+    }
+
+    /**
      * Returns the type of the account as a AccountType enum.
      *
      * @return The account type as an AccountType enum.
@@ -573,7 +582,7 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
 
             if (hcat == null || mnyFile.isAnUnassignedCategory(hcat)) {
                 validState(
-                        creditInvTrn.getActivityType() == MnyInvestmentTrn.InvestmentActivityType.BUY,
+                        creditInvTrn.getActivityType() == MnyInvestmentActivityType.BUY,
                         "Expected BUY activity for credit investment transaction");
 
                 MnyCategory cat = mnyFile.createObject(new MnyCategory.CreateCategoryArgs(

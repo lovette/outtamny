@@ -5,21 +5,23 @@ import static io.github.lovette.outtamny.SharedUtils.orderedMapOf;
 import io.github.lovette.outtamny.CommandUsageMixin;
 import io.github.lovette.outtamny.SharedUtils.Verbosity;
 import io.github.lovette.outtamny.UserFacingException;
+import io.github.lovette.outtamny.commands.AccountLedger;
+import io.github.lovette.outtamny.commands.AccountLedgerOptions;
+import io.github.lovette.outtamny.commands.BankingAccountLedger;
 import io.github.lovette.outtamny.commands.ExportableCommand;
 import io.github.lovette.outtamny.commands.FilterOptionsMixin;
+import io.github.lovette.outtamny.commands.InvestmentAccountLedger;
 import io.github.lovette.outtamny.commands.MnyFileMixin;
 import io.github.lovette.outtamny.commands.OutPath;
 import io.github.lovette.outtamny.commands.OutputFields;
 import io.github.lovette.outtamny.commands.SubcommandBase;
 import io.github.lovette.outtamny.mnyobject.MnyAccount;
 import io.github.lovette.outtamny.mnyobject.MnyFile;
-import io.github.lovette.outtamny.mnyobject.MnyTrn;
-import io.github.lovette.outtamny.mnyobject.MnyTrnGrfttFlags;
+import io.github.lovette.outtamny.mnyobject.MnyInvestmentAccount;
 import io.github.spannm.jackcess.Database;
 import io.github.spannm.jackcess.encrypt.InvalidCredentialsException;
 import java.io.IOException;
 import java.lang.invoke.MethodHandles;
-import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -27,7 +29,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
-import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,17 +77,6 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
     static class FormatOutputFormat extends LowercaseEnumCandidates<OutputFormat> {
         FormatOutputFormat() {
             super(OutputFormat.class);
-        }
-    }
-
-    public record PrepareResult(
-            @Nullable Integer idFirstPredicateMatch, int indexFirstPredicateMatch, int numPredicateMatches) {}
-
-    public static class PrepareOutputContext {
-        public final AccountsOutputOptions opts;
-
-        public PrepareOutputContext(AccountsOutputOptions opts) {
-            this.opts = opts;
         }
     }
 
@@ -163,13 +153,22 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
             MnyFile mnyFile = mny.load(db, toLoad, invalidStateAction);
 
             Collection<MnyAccount> accts = filters.getAccountsToOutput(mnyFile);
-            AccountsOutputOptions opts = createAcctOutputOptions(mnyFile);
+            AccountLedgerOptions opts = createLedgerOptions(mnyFile);
 
             validateOutputOption(opts);
 
-            prepareOutput(accts, opts);
+            Map<Integer, AccountLedger> ledgers = LinkedHashMap.newLinkedHashMap(accts.size());
 
-            exportAccountsSummary(outDirOrFilePath, accts, opts);
+            for (MnyAccount acct : accts) {
+                AccountLedger ledger = createLedger(mnyFile, acct, opts);
+                ledgers.put(acct.getId(), ledger);
+
+                // Iterate through transactions for the account to calculate balances
+                // and mark transactions that will be output.
+                ledger.update();
+            }
+
+            exportAccountsSummary(outDirOrFilePath, ledgers);
 
         } catch (InvalidCredentialsException _) {
             logger.error("Invalid password for the Money data file.");
@@ -185,20 +184,20 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
      * @param accts The collection of accounts to be output.
      * @throws UserFacingException If the output options are invalid.
      */
-    private void validateOutputOption(AccountsOutputOptions opts) {
+    private void validateOutputOption(AccountLedgerOptions opts) {
         if (plainOutput && opts.getOutputFields().size() != 1) {
             throw new UserFacingException("Plain output format requires exactly one filter field.");
         }
     }
 
     /**
-     * Creates and configures a AccountsOutputOptions instance for accounts.
+     * Creates and configures a AccountLedgerOptions instance for accounts.
      *
      * @param mnyFile The Money file.
-     * @return A configured AccountsOutputOptions instance for accounts.
+     * @return A configured AccountLedgerOptions instance for accounts.
      */
-    AccountsOutputOptions createAcctOutputOptions(MnyFile mnyFile) {
-        AccountsOutputOptions opts = new AccountsOutputOptions(
+    AccountLedgerOptions createLedgerOptions(MnyFile mnyFile) {
+        AccountLedgerOptions opts = new AccountLedgerOptions(
                 DEFAULT_FIELDS, MnyAccount.getSchemaFields(), MnyAccount.getExtraFields(), FIELD_LABELS_JSON);
 
         filters.applyFilterOptions(mnyFile, opts);
@@ -211,72 +210,6 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
         return opts;
     }
 
-    public Map<Integer, PrepareOutputContext> prepareOutput(Collection<MnyAccount> accts, AccountsOutputOptions opts) {
-        Map<Integer, PrepareOutputContext> accountContexts = LinkedHashMap.newLinkedHashMap(accts.size());
-
-        // Set output options before exporting (options apply to the account summary too.)
-        for (MnyAccount acct : accts) {
-            prepareOutput(acct, opts);
-
-            if (acct.isInvestmentAccount() || acct.isLoan()) {
-                // Don't show balances we don't properly calculate.
-                acct.hideBalance(true);
-            }
-
-            accountContexts.put(acct.getId(), new PrepareOutputContext(opts));
-        }
-        return accountContexts;
-    }
-
-    /**
-     * Prepares transactions to be output for an account.
-     *
-     * @param acct The account whose transactions are to be prepared.
-     * @param opts The output options to use for preparation.
-     * @return The result of preparing the output.
-     */
-    public PrepareResult prepareOutput(MnyAccount acct, AccountsOutputOptions opts) {
-        int nIndex = 0;
-        int indexFirstPredicateMatch = 0;
-        int numPredicateMatches = 0;
-        BigDecimal afterBalance = acct.getOpenAmount();
-        MnyTrn trnFirstPredicateMatch = null;
-        Predicate<MnyTrn> predicate = opts.getFilterPredicate();
-
-        for (MnyTrn trn : acct.getTrns()) {
-            BigDecimal priorBalance = afterBalance;
-            MnyTrnGrfttFlags trnFlags = trn.getFlags();
-
-            if (trnFlags.isVoid() || trn.isSplitChild() || trn.isSecurityXfer()) {
-                continue;
-            }
-
-            nIndex++;
-            afterBalance = priorBalance.add(trn.getAmount());
-
-            if (!predicate.test(trn)) {
-                trn.removeIndex();
-                continue;
-            }
-
-            numPredicateMatches++;
-
-            if (trnFirstPredicateMatch == null) {
-                trnFirstPredicateMatch = trn;
-                indexFirstPredicateMatch = nIndex;
-            }
-
-            trn.setIndex(nIndex);
-        }
-
-        acct.setBalance(afterBalance);
-
-        return new PrepareResult(
-                (trnFirstPredicateMatch != null) ? trnFirstPredicateMatch.getId() : null,
-                indexFirstPredicateMatch,
-                numPredicateMatches);
-    }
-
     /**
      * Exports a summary of the specified accounts to the output.
      *
@@ -284,10 +217,15 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
      * @param accts The collection of accounts to be exported.
      * @throws IOException If an I/O error occurs while writing the output.
      */
-    private void exportAccountsSummary(
-            OutPath outDirOrFilePath, Collection<MnyAccount> accts, AccountsOutputOptions opts) throws IOException {
+    private void exportAccountsSummary(OutPath outDirOrFilePath, Map<Integer, AccountLedger> ledgers)
+            throws IOException {
 
+        // All accounts have the same ledger options.
+        AccountLedgerOptions opts = ledgers.values().iterator().next().getOpts();
         Map<String, String> outputColumns = getOutputFields(opts);
+
+        List<MnyAccount> accts =
+                ledgers.values().stream().map(AccountLedger::getAccount).toList();
 
         if (outDirOrFilePath.isStdout()) {
             outputCollection(cmdOptions.outputFormat, stdOut(), accts, outputColumns, mny.getIncludeBom());
@@ -308,9 +246,25 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
      * @param opts The output options to use.
      * @return A map of output fields with their corresponding labels.
      */
-    public Map<String, String> getOutputFields(AccountsOutputOptions opts) {
+    public Map<String, String> getOutputFields(AccountLedgerOptions opts) {
         Map<String, String> defaultLabels =
                 cmdOptions.outputFormat == OutputFormat.CSV ? FIELD_LABELS_CSV : FIELD_LABELS_JSON;
         return opts.getOutputFields(defaultLabels);
+    }
+
+    /**
+     * Creates an AccountLedger instance for the given account and options.
+     *
+     * @param mnyFile The Money file containing the account.
+     * @param acct The account for which to create the ledger.
+     * @param opts The options to use for the ledger.
+     * @return An AccountLedger instance for the given account and options.
+     */
+    public static AccountLedger createLedger(MnyFile mnyFile, MnyAccount acct, AccountLedgerOptions opts) {
+        if (acct instanceof MnyInvestmentAccount investmentAcct) {
+            return new InvestmentAccountLedger(mnyFile, investmentAcct, opts);
+        } else {
+            return new BankingAccountLedger(mnyFile, acct, opts);
+        }
     }
 }

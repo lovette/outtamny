@@ -168,7 +168,7 @@ public class PartitionByNoneTests extends CategoriesCommandTestBase {
         assertThat(listOutDirContents()).containsOnly(outPath.getFileName().toString());
 
         List<JsonNode> rows = readJsonRows(outPath);
-        assertThat(rows).hasSize(29);
+        assertThat(rows).hasSize(28);
         assertThat(rows.get(0).has(OutputFields.Category.FULLNAME)).isTrue();
         assertThat(rows.get(0).has("2005-12")).isTrue();
     }

@@ -13,7 +13,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
@@ -149,8 +148,7 @@ public class AccountsCommandTestBase extends CommandTestBase implements Exportab
      * @throws IOException if an error occurs while reading the file
      * @see streamLedgerBalanceTestCases
      */
-    protected static Map<Integer, LedgerBalanceTestCase> readLedgerBalanceTestCases() throws IOException {
-        Path csvPath = resourcePath("non-investment account balances.csv");
+    protected static Map<Integer, LedgerBalanceTestCase> readLedgerBalanceTestCases(Path csvPath) throws IOException {
         List<Map<String, String>> rows = readCsvRows(csvPath);
         Map<Integer, LedgerBalanceTestCase> tcById = LinkedHashMap.newLinkedHashMap(rows.size());
 
@@ -162,16 +160,5 @@ public class AccountsCommandTestBase extends CommandTestBase implements Exportab
         assertThat(tcById).isNotEmpty();
 
         return Collections.unmodifiableMap(tcById);
-    }
-
-    /**
-     * Streams ledger balance test cases from the CSV file.
-     *
-     * @return a stream of ledger balance test cases
-     * @throws IOException if an error occurs while reading the test cases
-     * @see readLedgerBalanceTestCases
-     */
-    protected static Stream<LedgerBalanceTestCase> streamLedgerBalanceTestCases() throws IOException {
-        return readLedgerBalanceTestCases().values().stream();
     }
 }

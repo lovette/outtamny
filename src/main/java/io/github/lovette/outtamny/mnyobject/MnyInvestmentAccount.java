@@ -71,11 +71,7 @@ public class MnyInvestmentAccount extends MnyAccount {
      * @return The newly created empty transaction.
      */
     public MnyInvestmentTrn createTrn(
-            int htrn,
-            LocalDate dt,
-            MnySecurity sec,
-            MnyInvestmentTrn.InvestmentActivityType act,
-            @Nullable String memo) {
+            int htrn, LocalDate dt, MnySecurity sec, MnyInvestmentActivityType act, @Nullable String memo) {
 
         MnyInvestmentTrn trn = new MnyInvestmentTrn(Collections.emptyMap());
         trn.setTrnBasics(getId(), htrn, dt.atStartOfDay(), sec, act, memo);
@@ -127,7 +123,7 @@ public class MnyInvestmentAccount extends MnyAccount {
 
         if (debitTrn instanceof MnyInvestmentTrn debitInvTrn) {
             validState(
-                    debitInvTrn.getActivityType() == MnyInvestmentTrn.InvestmentActivityType.TRANSFER_OUT,
+                    debitInvTrn.getActivityType() == MnyInvestmentActivityType.TRANSFER_OUT,
                     "Expected TRANSFER_OUT activity for debit investment transaction");
 
             MnyCategory catCredit = mnyFile.createObject(new MnyCategory.CreateCategoryArgs(
@@ -137,10 +133,9 @@ public class MnyInvestmentAccount extends MnyAccount {
         }
 
         if (hcat == null || mnyFile.isAnUnassignedCategory(hcat)) {
-            MnyInvestmentTrn.InvestmentActivityType act = creditInvTrn.getActivityType();
+            MnyInvestmentActivityType act = creditInvTrn.getActivityType();
             validState(
-                    act == MnyInvestmentTrn.InvestmentActivityType.BUY
-                            || act == MnyInvestmentTrn.InvestmentActivityType.TRANSFER_IN,
+                    act == MnyInvestmentActivityType.BUY || act == MnyInvestmentActivityType.TRANSFER_IN,
                     "Expected BUY or TRANSFER_IN activity for credit investment transaction");
 
             MnyCategory cat = mnyFile.createObject(new MnyCategory.CreateCategoryArgs(
@@ -166,14 +161,13 @@ public class MnyInvestmentAccount extends MnyAccount {
 
         if (creditTrn instanceof MnyInvestmentTrn creditInvTrn) {
             hcat = creditInvTrn.getCategoryId();
-            MnyInvestmentTrn.InvestmentActivityType act = creditInvTrn.getActivityType();
+            MnyInvestmentActivityType act = creditInvTrn.getActivityType();
 
             validState(
                     hcat == null || mnyFile.isAnUnassignedCategory(hcat),
                     "Expected category to be unassigned when credit is an investment transaction");
             validState(
-                    act == MnyInvestmentTrn.InvestmentActivityType.BUY
-                            || act == MnyInvestmentTrn.InvestmentActivityType.TRANSFER_IN,
+                    act == MnyInvestmentActivityType.BUY || act == MnyInvestmentActivityType.TRANSFER_IN,
                     "Expected BUY or TRANSFER_IN activity for credit investment transaction");
 
             MnyCategory cat = mnyFile.createObject(new MnyCategory.CreateCategoryArgs(

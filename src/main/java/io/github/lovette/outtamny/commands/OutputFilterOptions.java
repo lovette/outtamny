@@ -78,6 +78,23 @@ public class OutputFilterOptions extends OutputFieldsOptions {
     }
 
     /**
+     * Constructs a new OutputFilterOptions instance by copying the values from another instance.
+     *
+     * @param other The instance to copy values from.
+     */
+    public OutputFilterOptions(OutputFilterOptions other) {
+        super(other);
+        this.filterFromDate = other.filterFromDate;
+        this.filterToDate = other.filterToDate;
+        this.filterAmountMin = other.filterAmountMin;
+        this.filterAmountMax = other.filterAmountMax;
+        this.filterCategories = Collections.unmodifiableSet(other.filterCategories);
+        this.filterPayees = Collections.unmodifiableSet(other.filterPayees);
+        this.filterSecurities = Collections.unmodifiableSet(other.filterSecurities);
+        this.filterFlow = other.filterFlow;
+    }
+
+    /**
      * Sets the filter dates.
      *
      * @param fromDateSpec The start date specification for the filter.

@@ -1,12 +1,11 @@
-package io.github.lovette.outtamny.commands.ledger;
+package io.github.lovette.outtamny.commands;
 
-import io.github.lovette.outtamny.commands.OutputFilterOptions;
 import io.github.lovette.outtamny.mnyobject.MnyTrn;
 import java.util.Collection;
 import java.util.Map;
 import java.util.function.Predicate;
 
-public class LedgerOutputOptions extends OutputFilterOptions {
+public class AccountLedgerOptions extends OutputFilterOptions {
 
     public enum RunningBalance {
         NONE, // No running balance
@@ -26,9 +25,9 @@ public class LedgerOutputOptions extends OutputFilterOptions {
         INLINE
     }
 
-    private RunningBalance runningBalance = LedgerOutputOptions.RunningBalance.PRIOR;
-    private IncludeSplitsOpts includeSplits = LedgerOutputOptions.IncludeSplitsOpts.INLINE;
-    private IncludeSecurityPrices includePrices = LedgerOutputOptions.IncludeSecurityPrices.NONE;
+    private RunningBalance runningBalance = AccountLedgerOptions.RunningBalance.PRIOR;
+    private IncludeSplitsOpts includeSplits = AccountLedgerOptions.IncludeSplitsOpts.INLINE;
+    private IncludeSecurityPrices includePrices = AccountLedgerOptions.IncludeSecurityPrices.NONE;
     private boolean includeOpeningBalance;
     private boolean debugOut;
 
@@ -40,12 +39,21 @@ public class LedgerOutputOptions extends OutputFilterOptions {
      * @param extraFields The collection of extra fields.
      * @param jsonFieldMap The map of JSON field mappings.
      */
-    public LedgerOutputOptions(
+    public AccountLedgerOptions(
             Collection<String> defaultFields,
             Collection<String> schemaFields,
             Collection<String> extraFields,
             Map<String, String> jsonFieldMap) {
         super(defaultFields, schemaFields, extraFields, jsonFieldMap);
+    }
+
+    public AccountLedgerOptions(AccountLedgerOptions other) {
+        super(other);
+        this.runningBalance = other.runningBalance;
+        this.includeSplits = other.includeSplits;
+        this.includePrices = other.includePrices;
+        this.includeOpeningBalance = other.includeOpeningBalance;
+        this.debugOut = other.debugOut;
     }
 
     /**
@@ -139,15 +147,15 @@ public class LedgerOutputOptions extends OutputFilterOptions {
     public Predicate<MnyTrn> getFilterPredicate() {
         Predicate<MnyTrn> filter = super.getFilterPredicate();
 
-        if (includeSplits == LedgerOutputOptions.IncludeSplitsOpts.ONLY) {
+        if (includeSplits == AccountLedgerOptions.IncludeSplitsOpts.ONLY) {
             filter = filter.and(tx -> !tx.isSplitParent());
-        } else if (includeSplits == LedgerOutputOptions.IncludeSplitsOpts.NONE) {
+        } else if (includeSplits == AccountLedgerOptions.IncludeSplitsOpts.NONE) {
             filter = filter.and(tx -> !tx.isSplitChild());
         }
 
-        if (includePrices == LedgerOutputOptions.IncludeSecurityPrices.ONLY) {
+        if (includePrices == AccountLedgerOptions.IncludeSecurityPrices.ONLY) {
             filter = filter.and(MnyTrn::isPriceUpdate);
-        } else if (includePrices == LedgerOutputOptions.IncludeSecurityPrices.NONE) {
+        } else if (includePrices == AccountLedgerOptions.IncludeSecurityPrices.NONE) {
             filter = filter.and(tx -> !tx.isPriceUpdate());
         }
 

@@ -390,7 +390,7 @@ public class MnyFile implements IMnyFile {
             // Mark historical transactions as having been split.
             for (Integer htrn : sec.getTrnsAsOf(price.getDate())) {
                 MnyInvestmentTrn trn = getInvestmentTrn(htrn);
-                if (trn.affectsCashBalance() && !trn.hasBeenSplit()) {
+                if (trn.isTrade() && !trn.hasBeenSplit()) {
                     trn.markAsBeenSplit(price);
                 }
             }
@@ -586,21 +586,18 @@ public class MnyFile implements IMnyFile {
             // We want cash-flow direction to determine which account is being credited.
             boolean swap = creditTrn.isDebit();
 
-            if (debitTrn.isSecurityXfer()) {
-                if (!(debitTrn instanceof MnyInvestmentTrn debitInvTrn)) {
-                    throw new IllegalStateException("TRN_XFER debit transaction should be an investment transaction");
-                }
+            if ((debitTrn instanceof MnyInvestmentTrn debitInvTrn) && debitInvTrn.isSecurityXfer()) {
                 if (!(creditTrn instanceof MnyInvestmentTrn creditInvTrn)) {
                     throw new IllegalStateException("TRN_XFER credit transaction should be an investment transaction");
                 }
 
-                MnyInvestmentTrn.InvestmentActivityType debitAct = debitInvTrn.getActivityType();
-                MnyInvestmentTrn.InvestmentActivityType creditAct = creditInvTrn.getActivityType();
+                MnyInvestmentActivityType debitAct = debitInvTrn.getActivityType();
+                MnyInvestmentActivityType creditAct = creditInvTrn.getActivityType();
 
                 validState(debitAct != creditAct, "TRN_XFER security transfer activities should not be the same");
 
                 // Share transfers have a $0 amount so flow is based on the activity type.
-                swap = (creditAct == MnyInvestmentTrn.InvestmentActivityType.TRANSFER_OUT);
+                swap = (creditAct == MnyInvestmentActivityType.TRANSFER_OUT);
             }
 
             if (swap) {
@@ -1209,7 +1206,7 @@ public class MnyFile implements IMnyFile {
             MnyInvestmentAccount acct,
             LocalDate dt,
             MnySecurity sec,
-            MnyInvestmentTrn.InvestmentActivityType act,
+            MnyInvestmentActivityType act,
             @Nullable String memo,
             boolean postLoad) {
 

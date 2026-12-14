@@ -17,6 +17,7 @@ import io.github.lovette.outtamny.commands.SubcommandBase;
 import io.github.lovette.outtamny.mnyobject.MnyAccount;
 import io.github.lovette.outtamny.mnyobject.MnyCategory;
 import io.github.lovette.outtamny.mnyobject.MnyFile;
+import io.github.lovette.outtamny.mnyobject.MnyInvestmentTrn;
 import io.github.lovette.outtamny.mnyobject.MnyTrn;
 import io.github.lovette.outtamny.mnyobject.MnyTrnGrfttFlags;
 import io.github.spannm.jackcess.Database;
@@ -408,7 +409,10 @@ public class CategoriesCommand extends SubcommandBase
         for (MnyTrn trn : acct.getTrns()) {
             MnyTrnGrfttFlags trnFlags = trn.getFlags();
 
-            if (trnFlags.isVoid() || trn.isSplitParent() || trn.isSecurityXfer()) {
+            if (trnFlags.isVoid() || trn.isSplitParent()) {
+                continue;
+            }
+            if (trn instanceof MnyInvestmentTrn trnInv && !trnInv.affectsCash()) {
                 continue;
             }
 

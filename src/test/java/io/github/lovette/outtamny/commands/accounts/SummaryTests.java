@@ -10,24 +10,25 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 public class SummaryTests extends AccountsCommandTestBase {
-    @Test
-    @DisplayName("Account balances summary")
-    void testAccountSummary() throws IOException {
+    @ParameterizedTest
+    @ValueSource(strings = {"non-investment account balances.csv", "investment account balances.csv"})
+    void testBankingAccountSummary(String csvName) throws IOException {
         executeAccountsCommand("-vv", "--format", "csv", "--fields", "+accountId");
 
-        Path accountsFile = tempOutDir.resolve("accounts.csv");
+        Path csvPath = resourcePath(csvName);
+        Path outFile = tempOutDir.resolve("accounts.csv");
 
         assertThat(stderr()).startsWith("Exporting summary");
         assertThat(listOutDirContents()).containsOnly("accounts.csv");
 
         Map<Integer, Map<String, String>> actualById =
-                readCsvRowsById(accountsFile, OutputFields.csv(OutputFields.Account.ID));
+                readCsvRowsById(outFile, OutputFields.csv(OutputFields.Account.ID));
 
-        for (LedgerBalanceTestCase tc : streamLedgerBalanceTestCases()
+        for (LedgerBalanceTestCase tc : readLedgerBalanceTestCases(csvPath).values().stream()
                 .filter(tc -> tc.currentBalance() != null)
                 .toList()) {
 
@@ -38,7 +39,7 @@ public class SummaryTests extends AccountsCommandTestBase {
                     .isNotNull();
             Objects.requireNonNull(actualRow);
 
-            String actualBalanceStr = actualRow.get(OutputFields.csv(OutputFields.Trn.BALANCE));
+            String actualBalanceStr = actualRow.get(OutputFields.csv(OutputFields.Account.BALANCE));
             if (actualBalanceStr == null) {
                 continue; // skip accounts that don't have a balance we can verify yet
             }

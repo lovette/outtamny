@@ -50,7 +50,7 @@ public class PartitionByMonthTests extends CategoriesCommandTestBase {
                 .contains(outPath.getFileName().toString());
 
         List<JsonNode> rows = readJsonRows(outPath);
-        assertThat(rows).hasSize(24);
+        assertThat(rows).hasSize(23);
         assertThat(rows.get(0).has(OutputFields.Category.FULLNAME)).isTrue();
         assertThat(rows.get(0).has(OutputFields.Category.AMOUNT_SZ)).isTrue();
     }
@@ -70,7 +70,7 @@ public class PartitionByMonthTests extends CategoriesCommandTestBase {
         assertThat(listOutDirContents()).contains(outPath.getFileName().toString());
 
         List<JsonNode> rows = readJsonRows(outPath);
-        assertThat(rows).hasSize(24);
+        assertThat(rows).hasSize(23);
         assertThat(rows.get(0).has(OutputFields.Category.FULLNAME)).isTrue();
         assertThat(rows.get(0).has("Woodgrove Bank Checking")).isTrue();
     }

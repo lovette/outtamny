@@ -423,11 +423,17 @@ The final option is `--password:pw PASSWORD` which accepts a literal password on
 
 **Data exported to SQLite will no longer be protected by a password.** Standard public-domain SQLite does not include built-in encryption. Because SQLite stores the entire database in a single plain-text file, anyone with read access to that file can view its contents unless you use a specialized extension, a custom fork, or operating-system-level encryption.
 
-## Limitations and troubleshooting
+## Limitations
+
+Investment account valuations are calculated from the transactions and security prices recorded in the Money file. I’ve tested these calculations only against files available to me; please verify the results against your own records.
+
+Loan balances are blank until I can confirm loan calculations are correct.
+
+Currency conversion is not performed. Amounts are combined without converting between currencies, so valuations involving multiple currencies may be misleading.
+
+## Troubleshooting
 
 The Money database schema is not documented and with 3-character table names and 2-character field names is quite dense and difficult to decipher. The developers, who were coding within the constraints of the 1980's, certainly valued brevity over readability, making it challenging to understand the structure and relationships within the data. This tool performs a number of validations as the Money file is loaded. If you encounter any validation issues you can run the command with the `--on-invalid-state` option. By default, invalid model states stop processing. For diagnosis, `--on-invalid-state warn` logs validation issues and continues; `--on-invalid-state ignore` skips those checks. This option is hidden from `--help` and should be used cautiously: continuing does not guarantee complete or correct output. Write exports to a file and use `-v` to see warnings as stdout precludes the use of `-v`.
-
-Investment transactions are exported, but investment valuations are not calculated. Account summaries leave investment and loan balances blank; ledger running balances should not be treated as investment valuations. This limitation will hopefully be addressed in future updates.
 
 ## Development
 

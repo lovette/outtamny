@@ -46,7 +46,7 @@ public class PartitionByYearTests extends CategoriesCommandTestBase {
         assertThat(stdout()).isEmpty();
         assertThat(stderr()).startsWith("Exporting categories");
         assertThat(listOutDirContents())
-                .hasSize(21)
+                .hasSize(20)
                 .contains(outPath.getFileName().toString(), "categories 1993.json");
 
         List<JsonNode> rows = readJsonRows(outPath);
@@ -70,7 +70,7 @@ public class PartitionByYearTests extends CategoriesCommandTestBase {
         assertThat(listOutDirContents()).contains(outPath.getFileName().toString());
 
         List<JsonNode> rows = readJsonRows(outPath);
-        assertThat(rows).hasSize(29);
+        assertThat(rows).hasSize(28);
         assertThat(rows.get(0).has(OutputFields.Category.FULLNAME)).isTrue();
         assertThat(rows.get(0).has("Woodgrove Bank Checking")).isTrue();
     }
@@ -114,7 +114,7 @@ public class PartitionByYearTests extends CategoriesCommandTestBase {
         assertThat(listOutDirContents()).containsOnly(outPath.getFileName().toString());
 
         List<JsonNode> rows = readJsonRows(outPath);
-        assertThat(rows).hasSize(29);
+        assertThat(rows).hasSize(28);
         assertThat(rows.get(0).has(OutputFields.Category.FULLNAME)).isTrue();
         assertThat(rows.get(0).has("2005-12")).isTrue();
     }

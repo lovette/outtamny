@@ -74,8 +74,8 @@ public final class MnyTrnGrfttFlags {
      * Returns true if this transaction is a security transfer (IN/OUT), false otherwise.
      *
      * Always assigned to transactions with activity types:
-     * InvestmentActivityType.TRANSFER_IN
-     * InvestmentActivityType.TRANSFER_OUT
+     * MnyInvestmentActivityType.TRANSFER_IN
+     * MnyInvestmentActivityType.TRANSFER_OUT
      *
      * @return True if the transaction is a security transfer, false otherwise.
      */

@@ -46,7 +46,7 @@ public class PartitionByYearTests extends PayeesCommandTestBase {
         assertThat(stdout()).isEmpty();
         assertThat(stderr()).startsWith("Exporting payees");
         assertThat(listOutDirContents())
-                .hasSize(21)
+                .hasSize(20)
                 .contains(outPath.getFileName().toString(), "payees 1993.json");
 
         List<JsonNode> rows = readJsonRows(outPath);
