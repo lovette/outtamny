@@ -323,12 +323,10 @@ public class AccountsCommand extends SubcommandBase
         for (MnyAccount acct : accts) {
             validState(acct.isInvestmentAccount());
 
-            if (acct.isWatchAccount()) {
+            Integer relatedId = acct.getRelatedAccountId();
+            if (relatedId == null) {
                 continue; // doesn't have a sweep
             }
-
-            Integer relatedId = acct.getRelatedAccountId();
-            Objects.requireNonNull(relatedId);
 
             Objects.requireNonNull(mnyFile);
             MnyAccount sweep = mnyFile.getAccount(relatedId);
@@ -430,15 +428,13 @@ public class AccountsCommand extends SubcommandBase
 
         for (AccountLedger ledger : ledgersByAcct.values()) {
             MnyAccount acct = ledger.getAccount();
+            Integer relatedId = acct.getRelatedAccountId();
 
             if (acct.isSweepAccount()) {
                 continue; // skip sweep accounts
             }
 
-            if (acct.isInvestmentAccount() && !acct.isWatchAccount()) {
-                Integer relatedId = acct.getRelatedAccountId();
-                Objects.requireNonNull(relatedId);
-
+            if (acct.isInvestmentAccount() && relatedId != null) {
                 Objects.requireNonNull(sweepLedgersByAcct);
                 AccountLedger relatedLedger = sweepLedgersByAcct.get(relatedId);
                 Objects.requireNonNull(
