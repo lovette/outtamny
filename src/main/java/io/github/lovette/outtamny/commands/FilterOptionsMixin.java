@@ -138,7 +138,7 @@ public class FilterOptionsMixin {
                 names = {"--category", "--cat"},
                 paramLabel = "name",
                 description =
-                        "Limit transactions to given category, formatted as 'TYPE:CATEGORY:SUBCATEGORY'. Can be specified multiple times. Prefix with '!' to exclude categories.",
+                        "Limit transactions to given category and its descendents, formatted as '[[TYPE:]CATEGORY:]SUBCATEGORY'. Each level is optional if name is unique. TYPE is 'income' or 'expense'. Can be specified multiple times. Prefix with '!' to exclude categories.",
                 split = ",",
                 converter = SubcommandBase.TrimmingConverter.class, // Trim whitespace from split values
                 order = 16)
