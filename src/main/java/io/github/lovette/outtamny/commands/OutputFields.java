@@ -23,6 +23,7 @@ public final class OutputFields {
         public static final String RELATED_ACCOUNT_TYPE = "relatedType";
         public static final String RELATED_ACCOUNT = "relatedAccount";
         public static final String STATUS = "status";
+        public static final String CLASSIFICATION = "classification";
 
         private Account() {}
     }

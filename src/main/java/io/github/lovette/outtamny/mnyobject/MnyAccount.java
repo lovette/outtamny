@@ -45,13 +45,16 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
     // Fields from the Money database schema.
     public static final String FIELD_ACCT_TYPE = "at";
     public static final String FIELD_CLOSED = "fClosed";
+    public static final String FIELD_HACCT = "hacct";
     public static final String FIELD_HACCT_REL = "hacctRel";
+    public static final String FIELD_IS_WATCH = "fWatch";
+    public static final String FIELD_NAME_SZ = "szFull";
     public static final String FIELD_OPEN_AMT = "amtOpen";
     public static final String FIELD_OPEN_DATE = "dtOpen";
-    public static final String FIELD_HACCT = "hacct";
-    public static final String FIELD_NAME_SZ = "szFull";
 
     // Extra fields added to hold additional details.
+    public static final String FIELD_ACCT_CLASS = "atClass";
+    public static final String FIELD_ACCT_CLASS_SZ = "szClass";
     public static final String FIELD_ACCT_TYPE_SZ = "szAt";
     public static final String FIELD_BALANCE = "bal";
     public static final String FIELD_BALANCE_SZ = "szBal";
@@ -69,6 +72,8 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
 
     // Extra fields added to hold additional details.
     private static List<String> EXTRA_FIELDS = List.of(
+            FIELD_ACCT_CLASS_SZ,
+            FIELD_ACCT_CLASS,
             FIELD_ACCT_TYPE_SZ,
             FIELD_BALANCE_SZ_HIDE,
             FIELD_BALANCE_SZ,
@@ -123,7 +128,11 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
     }
 
     protected void postLoad(IMnyFile mnyFile) {
+        MnyAccountType.Classification classification = getClassification();
+
         put(FIELD_ACCT_TYPE_SZ, getAccountType().getName());
+        put(FIELD_ACCT_CLASS, classification.ordinal());
+        put(FIELD_ACCT_CLASS_SZ, classification.getName());
         put(FIELD_OPEN_AMT_SZ, formatAmount(getOpenAmount()));
         put(FIELD_STATUS_SZ, isClosed() ? STATUS_CLOSED : STATUS_OPEN);
 
@@ -235,6 +244,17 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
      */
     public MnyAccountType getAccountType() {
         return MnyAccountType.of(getRealAccountType());
+    }
+
+    /**
+     * Returns the classification of the account based on its type.
+     *
+     * @return The account classification as a MnyAccountType.Classification enum.
+     * @throws IllegalStateException if the account type is not set.
+     */
+    public MnyAccountType.Classification getClassification() {
+        MnyAccountType.Classification classification = getAccountType().getClassification();
+        return isWatchAccount() ? MnyAccountType.Classification.WATCH : classification;
     }
 
     /**
@@ -465,6 +485,15 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
      */
     public boolean isWatchAccount() {
         return getBool(FIELD_IS_WATCH);
+    }
+
+    /**
+     * Returns whether this account is classified as a sweep account related to an investment account.
+     *
+     * @return True if the account is a sweep account, false otherwise.
+     */
+    public boolean isSweepAccount() {
+        return false;
     }
 
     /**

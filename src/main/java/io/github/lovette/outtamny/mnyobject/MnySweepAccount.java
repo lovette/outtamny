@@ -3,6 +3,7 @@ package io.github.lovette.outtamny.mnyobject;
 import static org.apache.commons.lang3.Validate.validState;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.util.Objects;
 
 /**
  * Represents a cash account related to an investment account in the Money database.
@@ -21,7 +22,10 @@ public class MnySweepAccount extends MnyAccount {
         // Sanity check our understanding of the schema
         super.validateState(mnyFile);
 
-        validState(getAccountType() == MnyAccountType.BANK, "ACCT(%d).AccountType != BANK", getId());
+        Integer realAt = Objects.requireNonNull(getInt(FIELD_ACCT_TYPE)); // database value
+
+        validState(realAt.equals(MnyAccountType.BANK.getInt()), "ACCT(%d).AccountType != BANK", getId());
+        validState(getAccountType() == MnyAccountType.SWEEP, "ACCT(%d).AccountType != SWEEP", getId());
     }
 
     // #region Comparable and Object overrides
@@ -41,4 +45,14 @@ public class MnySweepAccount extends MnyAccount {
     }
 
     // #endregion
+
+    @Override
+    public int getRealAccountType() {
+        return MnyAccountType.SWEEP.getInt();
+    }
+
+    @Override
+    public boolean isSweepAccount() {
+        return true;
+    }
 }

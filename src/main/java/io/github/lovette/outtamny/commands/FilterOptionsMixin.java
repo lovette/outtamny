@@ -59,6 +59,7 @@ public class FilterOptionsMixin {
         INVESTMENT,
         LIABILITY,
         LOAN,
+        SWEEP,
     }
 
     // ------------------------------------------------------------------------
@@ -478,6 +479,7 @@ public class FilterOptionsMixin {
                         case INVESTMENT -> MnyAccountType.INVESTMENT;
                         case LIABILITY -> MnyAccountType.LIABILITY;
                         case LOAN -> MnyAccountType.LOAN;
+                        case SWEEP -> MnyAccountType.SWEEP;
                     });
         }
 

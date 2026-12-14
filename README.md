@@ -149,7 +149,7 @@ Filters control which transactions or accounts are included in the output.
 | `--field`, `--fields=name[,name...]` | Show, add or remove output fields. Can be specified multiple times and use comma delimited values. Valid values are shown in the help output. |
 | `--acct`, `--account=name[,name...]` | Limit output to given account name or id. Can be specified multiple times. Prefix with `!` to exclude accounts. |
 | `--account-status=status`            | Filter accounts by status. Valid values: `all`, `open`, `closed`.  Default: `open` |
-| `--account-type=type[,type...]`      | Filter accounts by type. Valid values: `asset`, `bank`, `cash`, `creditcard`, `investment`, `liability`, `loan`. Can be specified multiple times. Prefix with `!` to exclude accounts. |
+| `--account-type=type[,type...]`      | Filter accounts by type. Valid values: `asset`, `bank`, `cash`, `creditcard`, `investment`, `liability`, `loan`, `sweep`. Can be specified multiple times. Prefix with `!` to exclude accounts. |
 | `--from`, `--since=datespec`         | Filter transactions from this date (inclusive). Format: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`. |
 | `--to`, `--until=datespec`           | Filter transactions up to this date (inclusive). Format: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`. |
 | `--in`, `--date=datespec`            | Filter transactions on this date or period. Format: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`. |
@@ -222,8 +222,18 @@ The following options are available to the `accounts` command in addition to the
 | Option | Description |
 |--------|-------------|
 | `-f`, `--format=format` | Output format. Valid values: `plain`, `csv`, `json`, `jsonl`. |
+| `--rollup=scheme`       | Aggregation rollup scheme. Valid values: `none`, `sweep`, `type`, `net`. Default: `sweep` |
 
 The output of `--help` will show all available options for a given command.
+
+#### Rollup Schemes
+
+The `--rollup` option controls how account balances are aggregated in the output. The available schemes are:
+
+* `none` - No aggregation, show individual account balances.
+* `sweep` - Aggregate investment account balance with its related cash sweep account.
+* `type` - Aggregate balances by account type.
+* `net` - Two aggregate balances: assets and liabilities.
 
 ## `categories` command
 

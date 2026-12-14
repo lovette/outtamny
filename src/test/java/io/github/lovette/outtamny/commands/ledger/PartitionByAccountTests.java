@@ -63,7 +63,7 @@ public class PartitionByAccountTests extends LedgerCommandTestBase {
 
         assertThat(stdout()).isEmpty();
         assertThat(stderr()).startsWith("Exporting ledger");
-        assertThat(listOutDirContents()).hasSize(9).contains(outName);
+        assertThat(listOutDirContents()).hasSize(2).contains(outName);
 
         List<String> lines = CommandTestBase.readAllLines(outPath);
         assertThat(lines).hasSize(3146);

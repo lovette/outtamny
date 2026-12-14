@@ -56,7 +56,22 @@ public class FilterTests extends AccountsCommandTestBase {
         assertThat(out).isNotEmpty();
 
         List<String> lines = out.lines().toList();
-        assertThat(lines).hasSize(11);
+        assertThat(lines).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("accounts --account-type bank --account '42' --account '39' --rollup none")
+    void testFilterAccountDuoBankNoRollup() {
+        executeAccountsCommand(
+                OUT_STDOUT, "--account-type", "bank", "--account", "42", "--account", "39", "--rollup", "none");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(4);
     }
 
     @Test
@@ -112,7 +127,21 @@ public class FilterTests extends AccountsCommandTestBase {
         assertThat(out).isNotEmpty();
 
         List<String> lines = out.lines().toList();
-        assertThat(lines).hasSize(24);
+        assertThat(lines).hasSize(16);
+    }
+
+    @Test
+    @DisplayName("accounts --account-status open --account '42' --rollup none")
+    void testFilterOpenNoRollup() {
+        executeAccountsCommand(OUT_STDOUT, "--account-status", "open", "--account", "42", "--rollup", "none");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(23);
     }
 
     @Test
@@ -126,7 +155,21 @@ public class FilterTests extends AccountsCommandTestBase {
         assertThat(out).isNotEmpty();
 
         List<String> lines = out.lines().toList();
-        assertThat(lines).hasSize(23);
+        assertThat(lines).hasSize(15);
+    }
+
+    @Test
+    @DisplayName("accounts --account-status open --account '!42' --rollup none")
+    void testFilterOpenExceptNoRollup() {
+        executeAccountsCommand(OUT_STDOUT, "--account-status", "open", "--account", "!42", "--rollup", "none");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(22);
     }
 
     @Test

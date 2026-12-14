@@ -127,7 +127,7 @@ public class PartitionByNoneTests extends LedgerCommandTestBase {
         assertThat(listOutDirContents()).hasSize(1).contains(outName);
 
         List<String> lines = CommandTestBase.readAllLines(outPath);
-        assertThat(lines).hasSize(3600);
+        assertThat(lines).hasSize(3321);
         assertThat(lines.get(0))
                 .startsWith(OutputFields.csv(OutputFields.Trn.ACCT_NAME) + ",")
                 .endsWith("," + OutputFields.csv(OutputFields.Trn.AMOUNT));

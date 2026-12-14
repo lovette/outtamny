@@ -56,7 +56,7 @@ public class FilterTests extends CategoriesCommandTestBase {
         assertThat(listOutDirContents()).containsOnly(outPath.getFileName().toString());
 
         List<Map<String, String>> rows = readCsvRows(outPath);
-        assertThat(rows).hasSize(16);
+        assertThat(rows).hasSize(5);
     }
 
     // ------------------------------------------------------------------------
@@ -85,7 +85,7 @@ public class FilterTests extends CategoriesCommandTestBase {
         assertThat(listOutDirContents()).containsOnly(outPath.getFileName().toString());
 
         List<Map<String, String>> rows = readCsvRows(outPath);
-        assertThat(rows).hasSize(16);
+        assertThat(rows).hasSize(5);
     }
 
     // ------------------------------------------------------------------------

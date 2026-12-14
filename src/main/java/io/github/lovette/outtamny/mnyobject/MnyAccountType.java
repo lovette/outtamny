@@ -9,24 +9,53 @@ import java.util.stream.Collectors;
  * Represents different types of accounts in the Money application.
  */
 public enum MnyAccountType {
-    BANK(0, "Bank"), // checking, savings
-    CREDIT_CARD(1, "Credit Card"),
-    CASH(2, "Cash or Other"),
-    ASSET(3, "Asset"),
-    LIABILITY(4, "Liability"),
-    INVESTMENT(5, "Investment"),
-    LOAN(6, "Loan"),
-    UNIDENTIFIED(99, "Unidentified");
+    BANK(0, "Bank", Classification.ASSET), // checking, savings
+    CREDIT_CARD(1, "Credit Card", Classification.LIABILITY),
+    CASH(2, "Cash or Other", Classification.ASSET),
+    ASSET(3, "Asset", Classification.ASSET),
+    LIABILITY(4, "Liability", Classification.LIABILITY),
+    INVESTMENT(5, "Investment", Classification.ASSET),
+    LOAN(6, "Loan", Classification.LIABILITY),
+    // Internal types
+    SWEEP(98, "Cash Sweep", Classification.ASSET), // related to investment account
+    UNIDENTIFIED(99, "Unidentified", Classification.ASSET);
+
+    // ------------------------------------------------------------------------
+    // Classification
+
+    public enum Classification {
+        ASSET("Asset"),
+        LIABILITY("Liability"),
+        WATCH("Watch"); // "Investments to Watch"
+
+        private final String name;
+
+        Classification(String name) {
+            this.name = name;
+        }
+
+        public String getName() {
+            return name;
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // Properties
 
     private final int at; // ACCT.at
     private final String name;
+    private final Classification classification;
 
     private static final Map<Integer, MnyAccountType> INT_TO_TYPE =
             Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(MnyAccountType::getInt, Function.identity()));
 
-    MnyAccountType(int accountType, String name) {
+    // ------------------------------------------------------------------------
+    // Methods
+
+    MnyAccountType(int accountType, String name, Classification classification) {
         this.at = accountType;
         this.name = name;
+        this.classification = classification;
     }
 
     /**
@@ -72,5 +101,14 @@ public enum MnyAccountType {
      */
     public String getName() {
         return name;
+    }
+
+    /**
+     * Returns the classification of this AccountType.
+     *
+     * @return the classification (ASSET or LIABILITY)
+     */
+    public Classification getClassification() {
+        return classification;
     }
 }

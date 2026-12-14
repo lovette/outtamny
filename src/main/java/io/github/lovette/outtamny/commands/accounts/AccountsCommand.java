@@ -1,6 +1,7 @@
 package io.github.lovette.outtamny.commands.accounts;
 
 import static io.github.lovette.outtamny.SharedUtils.orderedMapOf;
+import static org.apache.commons.lang3.Validate.validState;
 
 import io.github.lovette.outtamny.CommandUsageMixin;
 import io.github.lovette.outtamny.SharedUtils.Verbosity;
@@ -16,6 +17,7 @@ import io.github.lovette.outtamny.commands.OutPath;
 import io.github.lovette.outtamny.commands.OutputFields;
 import io.github.lovette.outtamny.commands.SubcommandBase;
 import io.github.lovette.outtamny.mnyobject.MnyAccount;
+import io.github.lovette.outtamny.mnyobject.MnyAccountType;
 import io.github.lovette.outtamny.mnyobject.MnyFile;
 import io.github.lovette.outtamny.mnyobject.MnyInvestmentAccount;
 import io.github.spannm.jackcess.Database;
@@ -24,10 +26,13 @@ import java.io.IOException;
 import java.lang.invoke.MethodHandles;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.Callable;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -56,6 +61,16 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
     private MnyFileMixin mny = new MnyFileMixin();
 
     // ------------------------------------------------------------------------
+    // Enums
+
+    private enum RollupBy {
+        NONE,
+        SWEEP,
+        TYPE,
+        NET,
+    }
+
+    // ------------------------------------------------------------------------
     // Command line options and arguments
 
     @ArgGroup(heading = "%nAccounts Options:%n", validate = false, order = 5)
@@ -69,6 +84,16 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
                 completionCandidates = FormatOutputFormat.class,
                 order = 2)
         private OutputFormat outputFormat = OutputFormat.CSV;
+
+        @Option(
+                names = {"--rollup"},
+                paramLabel = "scheme",
+                description =
+                        "Aggregation rollup scheme. Valid values: ${COMPLETION-CANDIDATES}. Default: ${DEFAULT-VALUE}",
+                completionCandidates = RollupByCandidates.class,
+                defaultValue = "sweep",
+                order = 4)
+        private RollupBy rollupBy = RollupBy.SWEEP;
     }
 
     // ------------------------------------------------------------------------
@@ -77,6 +102,12 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
     static class FormatOutputFormat extends LowercaseEnumCandidates<OutputFormat> {
         FormatOutputFormat() {
             super(OutputFormat.class);
+        }
+    }
+
+    static class RollupByCandidates extends LowercaseEnumCandidates<RollupBy> {
+        RollupByCandidates() {
+            super(RollupBy.class);
         }
     }
 
@@ -94,6 +125,7 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
             Map.entry(MnyAccount.FIELD_HACCTREL_TYPE_SZ, OutputFields.Account.RELATED_ACCOUNT_TYPE),
             Map.entry(MnyAccount.FIELD_NAME_SZ, OutputFields.Account.NAME),
             Map.entry(MnyAccount.FIELD_OPEN_AMT_SZ, OutputFields.Account.OPENING_AMOUNT),
+            Map.entry(MnyAccount.FIELD_ACCT_CLASS_SZ, OutputFields.Account.CLASSIFICATION),
             Map.entry(MnyAccount.FIELD_STATUS_SZ, OutputFields.Account.STATUS));
 
     // Column header labels for CSV output.
@@ -104,6 +136,7 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
     private static final List<String> DEFAULT_FIELDS = List.of(
             MnyAccount.FIELD_NAME_SZ,
             MnyAccount.FIELD_ACCT_TYPE_SZ,
+            MnyAccount.FIELD_ACCT_CLASS_SZ,
             MnyAccount.FIELD_STATUS_SZ,
             MnyAccount.FIELD_BALANCE_SZ);
 
@@ -113,7 +146,13 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
     // ------------------------------------------------------------------------
     // Properties
 
+    @Nullable
+    MnyFile mnyFile;
+
     private boolean plainOutput;
+
+    @Nullable
+    private Map<Integer, AccountLedger> sweepLedgersByAcct;
 
     // ------------------------------------------------------------------------
     // CommandSpec hook
@@ -150,23 +189,39 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
         outDirOrFilePath.addTokens(orderedMapOf(Map.entry("ext", EXTENSION_FOR_FORMAT.get(cmdOptions.outputFormat))));
 
         try (Database db = openMnyFile(mny.getMnyPath())) {
-            MnyFile mnyFile = mny.load(db, toLoad, invalidStateAction);
+            mnyFile = mny.load(db, toLoad, invalidStateAction);
 
             Collection<MnyAccount> accts = filters.getAccountsToOutput(mnyFile);
-            AccountLedgerOptions opts = createLedgerOptions(mnyFile);
+            List<MnyAccount> invAccts =
+                    accts.stream().filter(MnyAccount::isInvestmentAccount).toList();
 
+            if (cmdOptions.rollupBy == RollupBy.SWEEP && invAccts.isEmpty()) {
+                // "--account-type sweep --rollup sweep"
+                cmdOptions.rollupBy = RollupBy.NONE;
+            }
+
+            AccountLedgerOptions opts = createLedgerOptions();
             validateOutputOption(opts);
 
-            Map<Integer, AccountLedger> ledgers = LinkedHashMap.newLinkedHashMap(accts.size());
+            Map<Integer, AccountLedger> ledgersByAcct = LinkedHashMap.newLinkedHashMap(accts.size());
 
             for (MnyAccount acct : accts) {
-                AccountLedger ledger = createLedger(mnyFile, acct, opts);
-                ledgers.put(acct.getId(), ledger);
+                AccountLedger ledger = createLedger(acct, opts);
+                ledgersByAcct.put(acct.getId(), ledger);
 
                 // Iterate through transactions for the account to calculate balances
                 // and mark transactions that will be output.
                 ledger.update();
             }
+
+            if (!invAccts.isEmpty()) {
+                // Ensure related sweep accounts have a ledger even if they are not directly
+                // included in account filters e.g. "--account-type investment --rollup sweep".
+                initSweepLedgers(invAccts, ledgersByAcct, opts);
+            }
+
+            Collection<AccountLedger> ledgers = rollupLedgers(cmdOptions.rollupBy, ledgersByAcct);
+            validState(!ledgers.isEmpty());
 
             exportAccountsSummary(outDirOrFilePath, ledgers);
 
@@ -196,10 +251,11 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
      * @param mnyFile The Money file.
      * @return A configured AccountLedgerOptions instance for accounts.
      */
-    AccountLedgerOptions createLedgerOptions(MnyFile mnyFile) {
+    AccountLedgerOptions createLedgerOptions() {
         AccountLedgerOptions opts = new AccountLedgerOptions(
                 DEFAULT_FIELDS, MnyAccount.getSchemaFields(), MnyAccount.getExtraFields(), FIELD_LABELS_JSON);
 
+        Objects.requireNonNull(mnyFile);
         filters.applyFilterOptions(mnyFile, opts);
 
         // Plain text output defaults to a simple list of account names.
@@ -207,7 +263,60 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
             opts.setFilterFields(List.of(MnyAccount.FIELD_NAME_SZ));
         }
 
+        // Some rollup types make the fields unnecessary (user can override.)
+        switch (cmdOptions.rollupBy) {
+            case NONE, SWEEP:
+                opts.removeDefaultField(MnyAccount.FIELD_ACCT_CLASS_SZ);
+                break;
+            case TYPE:
+                opts.removeDefaultField(MnyAccount.FIELD_NAME_SZ);
+                opts.removeDefaultField(MnyAccount.FIELD_STATUS_SZ);
+                opts.removeDefaultField(MnyAccount.FIELD_ACCT_CLASS_SZ);
+                break;
+            case NET:
+                opts.removeDefaultField(MnyAccount.FIELD_NAME_SZ);
+                opts.removeDefaultField(MnyAccount.FIELD_ACCT_TYPE_SZ);
+                opts.removeDefaultField(MnyAccount.FIELD_STATUS_SZ);
+                break;
+        }
+
         return opts;
+    }
+
+    /**
+     * Initializes the sweep account ledgers for the given collection of accounts.
+     *
+     * @param accts The collection of accounts to process.
+     * @param ledgersByAcct A map of account IDs to their corresponding ledgers.
+     * @param opts The ledger options to use when creating new ledgers.
+     */
+    private void initSweepLedgers(
+            Collection<MnyAccount> accts, Map<Integer, AccountLedger> ledgersByAcct, AccountLedgerOptions opts) {
+
+        sweepLedgersByAcct = LinkedHashMap.newLinkedHashMap(accts.size());
+
+        for (MnyAccount acct : accts) {
+            validState(acct.isInvestmentAccount());
+
+            if (acct.isWatchAccount()) {
+                continue; // doesn't have a sweep
+            }
+
+            Integer relatedId = acct.getRelatedAccountId();
+            Objects.requireNonNull(relatedId);
+
+            Objects.requireNonNull(mnyFile);
+            MnyAccount sweep = mnyFile.getAccount(relatedId);
+            validState(sweep.isSweepAccount());
+
+            AccountLedger ledger = ledgersByAcct.get(relatedId);
+            if (ledger == null) {
+                ledger = createLedger(sweep, opts);
+                ledger.update();
+            }
+
+            sweepLedgersByAcct.put(sweep.getId(), ledger);
+        }
     }
 
     /**
@@ -217,15 +326,12 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
      * @param accts The collection of accounts to be exported.
      * @throws IOException If an I/O error occurs while writing the output.
      */
-    private void exportAccountsSummary(OutPath outDirOrFilePath, Map<Integer, AccountLedger> ledgers)
-            throws IOException {
-
+    private void exportAccountsSummary(OutPath outDirOrFilePath, Collection<AccountLedger> ledgers) throws IOException {
         // All accounts have the same ledger options.
-        AccountLedgerOptions opts = ledgers.values().iterator().next().getOpts();
+        AccountLedgerOptions opts = ledgers.iterator().next().getOpts();
         Map<String, String> outputColumns = getOutputFields(opts);
 
-        List<MnyAccount> accts =
-                ledgers.values().stream().map(AccountLedger::getAccount).toList();
+        List<MnyAccount> accts = ledgers.stream().map(AccountLedger::getAccount).toList();
 
         if (outDirOrFilePath.isStdout()) {
             outputCollection(cmdOptions.outputFormat, stdOut(), accts, outputColumns, mny.getIncludeBom());
@@ -260,11 +366,123 @@ public class AccountsCommand extends SubcommandBase implements Callable<Integer>
      * @param opts The options to use for the ledger.
      * @return An AccountLedger instance for the given account and options.
      */
-    public static AccountLedger createLedger(MnyFile mnyFile, MnyAccount acct, AccountLedgerOptions opts) {
+    public AccountLedger createLedger(MnyAccount acct, AccountLedgerOptions opts) {
+        Objects.requireNonNull(mnyFile);
+
         if (acct instanceof MnyInvestmentAccount investmentAcct) {
             return new InvestmentAccountLedger(mnyFile, investmentAcct, opts);
         } else {
             return new BankingAccountLedger(mnyFile, acct, opts);
         }
+    }
+
+    /**
+     * Rolls up the given account ledgers based on the specified rollup strategy.
+     *
+     * @param rollupBy The rollup strategy to use.
+     * @param ledgersByAcct The collection of account ledgers to roll up.
+     * @return A collection of rolled-up account ledgers.
+     */
+    private Collection<AccountLedger> rollupLedgers(RollupBy rollupBy, Map<Integer, AccountLedger> ledgersByAcct) {
+        return switch (rollupBy) {
+            case SWEEP -> rollupLedgersBySweep(ledgersByAcct);
+            case TYPE -> rollupLedgersByType(ledgersByAcct.values());
+            case NET -> rollupLedgersByClassification(ledgersByAcct.values());
+            case NONE -> Collections.unmodifiableCollection(ledgersByAcct.values());
+        };
+    }
+
+    /**
+     * Rolls up the given account ledgers by merging investment with its sweep account.
+     *
+     * @param mnyFile The Money file containing the accounts.
+     * @param ledgersByAcct The collection of account ledgers to roll up.
+     * @return A collection of rolled-up account ledgers.
+     */
+    private Collection<AccountLedger> rollupLedgersBySweep(Map<Integer, AccountLedger> ledgersByAcct) {
+        Map<Integer, AccountLedger> newLedgers = LinkedHashMap.newLinkedHashMap(ledgersByAcct.size());
+
+        for (AccountLedger ledger : ledgersByAcct.values()) {
+            MnyAccount acct = ledger.getAccount();
+
+            if (acct.isSweepAccount()) {
+                continue; // skip sweep accounts
+            }
+
+            if (acct.isInvestmentAccount() && !acct.isWatchAccount()) {
+                Integer relatedId = acct.getRelatedAccountId();
+                Objects.requireNonNull(relatedId);
+
+                Objects.requireNonNull(sweepLedgersByAcct);
+                AccountLedger relatedLedger = sweepLedgersByAcct.get(relatedId);
+                Objects.requireNonNull(
+                        relatedLedger,
+                        "Balance is not available for the account related to '" + acct.getName()
+                                + "'. Is the account filtered out?");
+
+                ledger = ledger.merge(relatedLedger);
+            }
+
+            newLedgers.put(acct.getId(), ledger);
+        }
+
+        return Collections.unmodifiableCollection(newLedgers.values());
+    }
+
+    /**
+     * Rolls up the given account ledgers by account type.
+     *
+     * @param mnyFile The Money file containing the accounts.
+     * @param ledgers The collection of account ledgers to roll up.
+     * @return A collection of rolled-up account ledgers.
+     */
+    private Collection<AccountLedger> rollupLedgersByType(Collection<AccountLedger> ledgers) {
+        // Output will be in the order of the enum constants
+        EnumMap<MnyAccountType, AccountLedger> ledgerForType = new EnumMap<>(MnyAccountType.class);
+
+        for (AccountLedger ledger : ledgers) {
+            MnyAccount acct = ledger.getAccount();
+            MnyAccountType accountType = acct.isSweepAccount()
+                    ? MnyAccountType.INVESTMENT // Sweep balance is merged with its investment account
+                    : acct.getAccountType();
+            AccountLedger existingLedger = ledgerForType.get(accountType);
+
+            if (existingLedger != null) {
+                ledger = existingLedger.merge(ledger);
+            }
+
+            ledger.setName(accountType.getName());
+            ledgerForType.put(accountType, ledger);
+        }
+
+        return Collections.unmodifiableCollection(ledgerForType.values());
+    }
+
+    /**
+     * Rolls up the given account ledgers by classification.
+     *
+     * @param mnyFile The Money file containing the accounts.
+     * @param ledgers The collection of account ledgers to roll up.
+     * @return A collection of rolled-up account ledgers.
+     */
+    private Collection<AccountLedger> rollupLedgersByClassification(Collection<AccountLedger> ledgers) {
+        // Output will be in the order of the enum constants
+        EnumMap<MnyAccountType.Classification, AccountLedger> ledgerForType =
+                new EnumMap<>(MnyAccountType.Classification.class);
+
+        for (AccountLedger ledger : ledgers) {
+            MnyAccount acct = ledger.getAccount();
+            MnyAccountType.Classification classification = acct.getClassification();
+            AccountLedger existingLedger = ledgerForType.get(classification);
+
+            if (existingLedger != null) {
+                ledger = existingLedger.merge(ledger);
+            }
+
+            ledger.setName(classification.getName());
+            ledgerForType.put(classification, ledger);
+        }
+
+        return Collections.unmodifiableCollection(ledgerForType.values());
     }
 }
