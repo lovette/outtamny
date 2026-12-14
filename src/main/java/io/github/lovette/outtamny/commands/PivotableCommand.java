@@ -624,12 +624,12 @@ public interface PivotableCommand<T extends MnyObject> {
                     if (rowGrandTotal == null) {
                         rowGrandTotal = BigDecimal.ZERO;
                     }
-                    rowGrandTotal = rowGrandTotal.add(entityTotal);
+                    rowGrandTotal = MnyObject.decimalAdd(rowGrandTotal, entityTotal);
                 }
             }
 
             if (rowGrandTotal != null) {
-                pivotGrandTotal = pivotGrandTotal.add(rowGrandTotal);
+                pivotGrandTotal = MnyObject.decimalAdd(pivotGrandTotal, rowGrandTotal);
                 setAmount(c, PIVOT_FIELD_TOTAL, rowGrandTotal);
                 objs.add(c);
             }

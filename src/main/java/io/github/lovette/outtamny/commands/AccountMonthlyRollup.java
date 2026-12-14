@@ -1,6 +1,7 @@
 package io.github.lovette.outtamny.commands;
 
 import io.github.lovette.outtamny.mnyobject.IMnyAccount;
+import io.github.lovette.outtamny.mnyobject.MnyObject;
 import io.github.lovette.outtamny.mnyobject.MnyTrn;
 import java.math.BigDecimal;
 import java.time.YearMonth;
@@ -77,7 +78,7 @@ public class AccountMonthlyRollup {
     public BigDecimal getGrandTotal() {
         BigDecimal total = BigDecimal.ZERO;
         for (EntityRollupTotals s : rollupByYearMonth.values()) {
-            total = total.add(s.getGrandTotal());
+            total = MnyObject.decimalAdd(total, s.getGrandTotal());
         }
         return total;
     }

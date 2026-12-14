@@ -2,6 +2,7 @@ package io.github.lovette.outtamny.mnyobject;
 
 import io.github.spannm.jackcess.Row;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -18,9 +19,18 @@ import org.jspecify.annotations.Nullable;
  */
 public abstract class MnyObject extends HashMap<String, Object> {
 
+    // ------------------------------------------------------------------------
+    // Static properties
+
     // Money uses the magic date "+10000-02-28T00:00" to represent null dates in NOT NULL columns.
     // We treat it as null internally.
     private static final Integer NULL_YEAR = 9999;
+
+    private static final int DECIMAL_SCALE = 6;
+    private static final BigDecimal DECIMAL_SNAP_ZERO = new BigDecimal("0.000005");
+
+    // ------------------------------------------------------------------------
+    // Methods
 
     /**
      * Constructs a MnyObject from a database row.
@@ -209,23 +219,25 @@ public abstract class MnyObject extends HashMap<String, Object> {
     }
 
     /**
-     * Returns the BigDecimal value associated with the given key.
+     * Returns the BigDecimal value associated with the given key whose scale is set to 6.
      *
      * @param key The key whose associated value is to be returned.
      * @return The BigDecimal value associated with the given key, or null if not present or not a number.
      */
     @Nullable
     public BigDecimal getDecimal(String key) {
-        return switch (get(key)) {
+        BigDecimal d = switch (get(key)) {
             case BigDecimal bd -> bd;
             case Integer i -> BigDecimal.valueOf(i);
             case Number n -> BigDecimal.valueOf(n.doubleValue());
             case null, default -> null;
         };
+
+        return d != null ? d.setScale(DECIMAL_SCALE, RoundingMode.HALF_UP) : null;
     }
 
     /**
-     * Returns the BigDecimal value associated with the given key.
+     * Returns the BigDecimal value associated with the given key whose scale is set to 6.
      *
      * @param key The key whose associated value is to be returned.
      * @return The BigDecimal value associated with the given key, or BigDecimal.ZERO if not present or not a number.
@@ -275,5 +287,52 @@ public abstract class MnyObject extends HashMap<String, Object> {
         for (T object : sorted) {
             objects.put(object.getId(), object);
         }
+    }
+
+    /**
+     * Returns the result of adding two BigDecimal values, rounded if applicable.
+     *
+     * @param a The first BigDecimal value.
+     * @param augend value to be added to this {@code BigDecimal}.
+     * @return {@code this + augend}, rounded if applicable.
+     */
+    public static BigDecimal decimalAdd(BigDecimal a, BigDecimal augend) {
+        return a.add(augend).setScale(DECIMAL_SCALE, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Returns a BigDecimal whose value is (this - subtrahend), and whose scale is 6.
+     *
+     * @param a The minuend BigDecimal value.
+     * @param subtrahend value to be subtracted from this {@code BigDecimal}.
+     * @return {@code this - subtrahend}, rounded and snapped to zero if applicable.
+     */
+    public static BigDecimal decimalSub(BigDecimal a, BigDecimal subtrahend) {
+        return decimalZero(a.subtract(subtrahend));
+    }
+
+    /**
+     * Returns a BigDecimal whose value is (this × multiplicand), and whose scale is 6.
+     *
+     * @param a The first BigDecimal value.
+     * @param  multiplicand value to be multiplied by this {@code BigDecimal}.
+     * @return {@code this * multiplicand}, rounded and snapped to zero if applicable.
+     */
+    public static BigDecimal decimalMul(BigDecimal a, BigDecimal multiplicand) {
+        return decimalZero(a.multiply(multiplicand));
+    }
+
+    /**
+     * Returns the given BigDecimal rounded to the defined decimal scale, snapping to zero if within the snap threshold.
+     *
+     * @param bd The BigDecimal value to be rounded and snapped to zero if applicable.
+     * @return The rounded BigDecimal value, or BigDecimal.ZERO if within the snap threshold.
+     */
+    public static BigDecimal decimalZero(BigDecimal bd) {
+        BigDecimal rounded = bd.setScale(DECIMAL_SCALE, RoundingMode.HALF_UP);
+        if (rounded.abs().compareTo(DECIMAL_SNAP_ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return rounded;
     }
 }
