@@ -2,7 +2,6 @@ package io.github.lovette.outtamny.mnyobject;
 
 import static org.apache.commons.lang3.Validate.validState;
 
-import edu.umd.cs.findbugs.annotations.Nullable;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.spannm.jackcess.Column;
 import io.github.spannm.jackcess.Database;
@@ -21,6 +20,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a Money "security" (stocks, bonds, ETFs, mutual funds, options, etc.).
@@ -201,8 +201,7 @@ public class MnySecurity extends MnyObject implements Comparable<MnySecurity> {
      * @param dt The date for which to retrieve the security price entry.
      * @return A map entry containing the date and list of security price IDs, or null if no preceding date is found.
      */
-    @Nullable
-    public Map.Entry<LocalDate, List<Integer>> getPriceAsOf(LocalDate dt) {
+    public Map.@Nullable Entry<LocalDate, List<Integer>> getPriceAsOf(LocalDate dt) {
         Map.Entry<LocalDate, List<Integer>> entry = prices.floorEntry(dt);
         return entry == null ? null : Map.entry(entry.getKey(), Collections.unmodifiableList(entry.getValue()));
     }
