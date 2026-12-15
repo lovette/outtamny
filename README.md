@@ -147,6 +147,11 @@ Default option values may be dependent on the output context. For example, split
 
 The partition scheme determines how the output files are organized. For example, if `--partition-by=account` is used, separate files will be created for each account. Combined with `--out-template`, you can customize the file paths for each partition.
 
+The default fields for standard accounts are: `num`, `date`, `payee`, `memo`, `category`, `amount`.
+The default fields for investment accounts are: `date`, `investment`, `activity`, `quantity`, `price`, `total`.
+If standard and investment accounts are mixed in the same output file, the output will include the default standard account fields.
+
+
 ### Output Options
 
 Output options control where the exported data is written.
