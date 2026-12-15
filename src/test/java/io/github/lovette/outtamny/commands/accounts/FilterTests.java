@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 public class FilterTests extends AccountsCommandTestBase {
 
@@ -269,5 +271,47 @@ public class FilterTests extends AccountsCommandTestBase {
 
         List<String> lines = out.lines().toList();
         assertThat(lines).hasSize(5);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "--favorite, 5",
+        "--retirement, 2",
+        "--taxable, 14",
+        "--no-favorite, 12",
+        "--no-retirement, 15",
+        "--no-taxable, 3",
+    })
+    void testFavoriteRetirementTaxable(String opt, int expectedLines) {
+        executeAccountsCommand(OUT_STDOUT, opt);
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(expectedLines);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "--favorite, 6",
+        "--retirement, 3",
+        "--taxable, 20",
+        "--no-favorite, 18",
+        "--no-retirement, 21",
+        "--no-taxable, 4",
+    })
+    void testRollupFavoriteRetirementTaxable(String opt, int expectedLines) {
+        executeAccountsCommand(OUT_STDOUT, opt, "--rollup", "none");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(expectedLines);
     }
 }

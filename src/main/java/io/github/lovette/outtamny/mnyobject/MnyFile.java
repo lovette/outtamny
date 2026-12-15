@@ -219,7 +219,7 @@ public class MnyFile implements IMnyFile {
             accounts.put(acct.getId(), acct);
         }
 
-        // Instantiate a "cash" account related to each investment account.
+        // Instantiate a "sweep" account related to each investment account.
         for (MnyAccount acct :
                 acctList.stream().filter(a -> a.getRelatedAccountId() != null).toList()) {
 
@@ -229,6 +229,12 @@ public class MnyFile implements IMnyFile {
 
             if (rel.getAccountType() == MnyAccountType.INVESTMENT) {
                 acct = new MnySweepAccount(acct);
+
+                // sweep inherits these flags from its investment
+                acct.setFavorite(rel.isFavorite());
+                acct.setRetirement(rel.isRetirement());
+                acct.setTaxable(rel.isTaxable());
+
                 accounts.put(acct.getId(), acct);
             }
         }

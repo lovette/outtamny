@@ -215,6 +215,33 @@ public class FilterOptionsMixin {
                 description = "Include 'Investments to Watch' account in the output. Default: ${DEFAULT-VALUE}",
                 order = 28)
         private boolean includeWatchedInvestments;
+
+        @Option(
+                names = {"--favorite"},
+                description = "Include or exclude favorite accounts in the output.",
+                negatable = true,
+                defaultValue = Option.NULL_VALUE,
+                order = 30)
+        @Nullable
+        private Boolean includeFavorite;
+
+        @Option(
+                names = {"--retirement"},
+                description = "Include or exclude retirement accounts in the output.",
+                negatable = true,
+                defaultValue = Option.NULL_VALUE,
+                order = 32)
+        @Nullable
+        private Boolean includeRetirement;
+
+        @Option(
+                names = {"--taxable"},
+                description = "Include or exclude taxable accounts in the output.",
+                negatable = true,
+                defaultValue = Option.NULL_VALUE,
+                order = 34)
+        @Nullable
+        private Boolean includeTaxable;
     }
 
     // ------------------------------------------------------------------------
@@ -427,6 +454,48 @@ public class FilterOptionsMixin {
                 break;
             case ALL:
                 break;
+        }
+
+        if (filterOptions.includeFavorite != null) {
+            List<Integer> favorites = accts.stream()
+                    .filter(MnyAccount::isFavorite)
+                    .map(MnyAccount::getId)
+                    .toList();
+
+            if (Boolean.TRUE.equals(filterOptions.includeFavorite)) {
+                includeAccountIds.add(sentinal);
+                includeAccountIds.addAll(favorites);
+            } else {
+                excludeAccountIds.addAll(favorites);
+            }
+        }
+
+        if (filterOptions.includeRetirement != null) {
+            List<Integer> retirement = accts.stream()
+                    .filter(MnyAccount::isRetirement)
+                    .map(MnyAccount::getId)
+                    .toList();
+
+            if (Boolean.TRUE.equals(filterOptions.includeRetirement)) {
+                includeAccountIds.add(sentinal);
+                includeAccountIds.addAll(retirement);
+            } else {
+                excludeAccountIds.addAll(retirement);
+            }
+        }
+
+        if (filterOptions.includeTaxable != null) {
+            List<Integer> taxable = accts.stream()
+                    .filter(MnyAccount::isTaxable)
+                    .map(MnyAccount::getId)
+                    .toList();
+
+            if (Boolean.TRUE.equals(filterOptions.includeTaxable)) {
+                includeAccountIds.add(sentinal);
+                includeAccountIds.addAll(taxable);
+            } else {
+                excludeAccountIds.addAll(taxable);
+            }
         }
 
         if (includeAccountIds.isEmpty()) {

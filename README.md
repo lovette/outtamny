@@ -200,6 +200,10 @@ Filters control which transactions or accounts are included in the output.
 | `--min-amount`, `--amount-min=amount` | Minimum absolute transaction amount (inclusive). Combine with `--flow` to limit transaction flow direction. |
 | `--max-amount`, `--amount-max=amount` | Maximum absolute transaction amount (inclusive). Combine with `--flow` to limit transaction flow direction. |
 | `--[no-]include-watched`          | Include the *Investments to Watch* account in the output. Default: false |
+| `--[no-]favorite`                 | Include or exclude favorite accounts in the output. |
+| `--[no-]retirement`               | Include or exclude retirement accounts in the output. |
+| `--[no-]taxable`                  | Include or exclude taxable accounts in the output. |
+
 
 ### Password Options
 

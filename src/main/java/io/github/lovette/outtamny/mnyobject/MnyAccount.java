@@ -45,12 +45,15 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
     // Fields from the Money database schema.
     public static final String FIELD_ACCT_TYPE = "at";
     public static final String FIELD_CLOSED = "fClosed";
+    public static final String FIELD_FAVORITE = "fFavorite";
     public static final String FIELD_HACCT = "hacct";
     public static final String FIELD_HACCT_REL = "hacctRel";
     public static final String FIELD_IS_WATCH = "fWatch";
     public static final String FIELD_NAME_SZ = "szFull";
     public static final String FIELD_OPEN_AMT = "amtOpen";
     public static final String FIELD_OPEN_DATE = "dtOpen";
+    public static final String FIELD_RETIREMENT = "fRetirement";
+    public static final String FIELD_TAXREL = "fTaxRel"; // Indicates if the account is non-taxable.
 
     // Extra fields added to hold additional details.
     public static final String FIELD_ACCT_CLASS = "atClass";
@@ -60,11 +63,14 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
     public static final String FIELD_BALANCE_SZ = "szBal";
     public static final String FIELD_BALANCE_SZ_HIDE = "_" + FIELD_BALANCE_SZ;
     public static final String FIELD_EPHEMERAL = "_eph";
+    public static final String FIELD_FAVORITE_SZ = "szFavorite";
     public static final String FIELD_HACCTREL_SZ = "szHacctRel";
     public static final String FIELD_HACCTREL_TYPE = "atHacctRel";
     public static final String FIELD_HACCTREL_TYPE_SZ = "szAtHacctRel";
     public static final String FIELD_OPEN_AMT_SZ = "szAmtOpen";
+    public static final String FIELD_RETIREMENT_SZ = "szRetirement";
     public static final String FIELD_STATUS_SZ = "szStatus";
+    public static final String FIELD_TAXREL_SZ = "szTaxRel";
 
     // Fields from the Money database schema.
     // Initialized by 'initSchemaFields'
@@ -79,10 +85,13 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
             FIELD_BALANCE_SZ,
             FIELD_BALANCE,
             FIELD_EPHEMERAL,
+            FIELD_FAVORITE_SZ,
             FIELD_HACCTREL_SZ,
             FIELD_HACCTREL_TYPE_SZ,
             FIELD_HACCTREL_TYPE,
+            FIELD_RETIREMENT_SZ,
             FIELD_STATUS_SZ,
+            FIELD_TAXREL_SZ,
             FIELD_OPEN_AMT_SZ);
 
     private static DecimalFormat AMOUNT_FORMAT =
@@ -135,6 +144,9 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
         put(FIELD_ACCT_CLASS_SZ, classification.getName());
         put(FIELD_OPEN_AMT_SZ, formatAmount(getOpenAmount()));
         put(FIELD_STATUS_SZ, isClosed() ? STATUS_CLOSED : STATUS_OPEN);
+        put(FIELD_FAVORITE_SZ, isFavorite() ? "favorite" : null);
+        put(FIELD_RETIREMENT_SZ, isRetirement() ? "retirement" : null);
+        put(FIELD_TAXREL_SZ, isTaxable() ? "taxable" : "tax-deferred");
 
         Integer hrel = getRelatedAccountId();
         if (hrel != null) {
@@ -494,6 +506,60 @@ public class MnyAccount extends MnyObject implements Comparable<MnyAccount>, IMn
      */
     public boolean isSweepAccount() {
         return false;
+    }
+
+    /**
+     * Returns whether this account is marked as a retirement account.
+     *
+     * @return True if the account is a retirement account, false otherwise.
+     */
+    public boolean isRetirement() {
+        return getBool(FIELD_RETIREMENT);
+    }
+
+    /**
+     * Returns whether this account is marked as a favorite.
+     *
+     * @return True if the account is a favorite, false otherwise.
+     */
+    public boolean isFavorite() {
+        return getBool(FIELD_FAVORITE);
+    }
+
+    /**
+     * Returns whether this account is not marked as tax-deferred.
+     *
+     * @return True if the account is taxable, false otherwise.
+     */
+    public boolean isTaxable() {
+        return !getBool(FIELD_TAXREL);
+    }
+
+    /**
+     * Marks this account as a favorite.
+     *
+     * @param favorite True to mark the account as a favorite, false otherwise.
+     */
+    public void setFavorite(boolean favorite) {
+        put(FIELD_FAVORITE, favorite);
+    }
+
+    /**
+     * Marks this account as a retirement account.
+     *
+     * @param retirement True to mark the account as a retirement account, false otherwise.
+     */
+    public void setRetirement(boolean retirement) {
+        put(FIELD_RETIREMENT, retirement);
+    }
+
+    /**
+     * Marks this account as taxable.
+     *
+     * @param taxable True to mark the account as taxable, false otherwise.
+     */
+    public void setTaxable(boolean taxable) {
+        put(FIELD_TAXREL, !taxable);
     }
 
     /**
