@@ -50,7 +50,7 @@ public class FilterOptionsMixin {
         CLOSED,
     }
 
-    // Mirrors MnyAccount.AccountType
+    // Mirrors MnyAccountType
     public enum FilterAccountType {
         ASSET,
         BANK,
@@ -60,6 +60,12 @@ public class FilterOptionsMixin {
         LIABILITY,
         LOAN,
         SWEEP,
+    }
+
+    // Mirrors MnyAccountType.Classification
+    public enum FilterAccountClass {
+        ASSET,
+        LIABILITY,
     }
 
     // ------------------------------------------------------------------------
@@ -109,6 +115,17 @@ public class FilterOptionsMixin {
                 completionCandidates = FormatFilterAccountType.class,
                 order = 8)
         private Set<String> filterAccountTypes = new HashSet<>(); // Will convert to FilterAccountType instances later
+
+        @Option(
+                names = {"--account-class", "--account-classification"},
+                paramLabel = "class",
+                description = "Filter accounts by account type classification. Valid values: ${COMPLETION-CANDIDATES}.",
+                split = ",",
+                converter = SubcommandBase.TrimmingConverter.class, // Trim whitespace from split values
+                completionCandidates = FormatFilterAccountClass.class,
+                order = 8)
+        private Set<String> filterAccountClasses =
+                new HashSet<>(); // Will convert to FilterAccountClass instances later
 
         @Option(
                 names = {"--from", "--since"},
@@ -221,6 +238,12 @@ public class FilterOptionsMixin {
         }
     }
 
+    static class FormatFilterAccountClass extends LowercaseEnumCandidates<FilterAccountClass> {
+        FormatFilterAccountClass() {
+            super(FilterAccountClass.class);
+        }
+    }
+
     // ------------------------------------------------------------------------
     // Properties
 
@@ -316,6 +339,40 @@ public class FilterOptionsMixin {
             }
             if (!excludeNameOrIds.isEmpty()) {
                 excludeAccountIds.addAll(getAccountsWithNameOrId(accts, excludeNameOrIds));
+            }
+        }
+
+        if (!filterOptions.filterAccountClasses.isEmpty()) {
+            Set<FilterAccountClass> includeClasses = EnumSet.noneOf(FilterAccountClass.class);
+            Set<FilterAccountClass> excludeClasses = EnumSet.noneOf(FilterAccountClass.class);
+
+            // Separate include/exclude options
+            for (String at : filterOptions.filterAccountClasses) {
+                try {
+                    if (at.startsWith("!")) {
+                        at = at.substring(1);
+                        excludeClasses.add(FilterAccountClass.valueOf(at.toUpperCase()));
+                    } else {
+                        includeClasses.add(FilterAccountClass.valueOf(at.toUpperCase()));
+                    }
+                } catch (IllegalArgumentException e) {
+                    String expected = Arrays.stream(FilterAccountClass.values())
+                            .sorted()
+                            .map(Enum::name)
+                            .collect(Collectors.joining(", "));
+                    String err =
+                            "Invalid value for option '--account-classification': expected one of [%s] (case-insensitive) but was '%s'. "
+                                    .formatted(expected, at);
+                    throw new UserFacingException(err, e);
+                }
+            }
+
+            if (!includeClasses.isEmpty()) {
+                includeAccountIds.add(sentinal);
+                includeAccountIds.addAll(getAccountsWithClass(accts, includeClasses));
+            }
+            if (!excludeClasses.isEmpty()) {
+                excludeAccountIds.addAll(getAccountsWithClass(accts, excludeClasses));
             }
         }
 
@@ -486,6 +543,38 @@ public class FilterOptionsMixin {
         Set<Integer> matchingIds = HashSet.newHashSet(accts.size());
         for (MnyAccount acct : accts) {
             if (filterAccountTypesSet.contains(acct.getAccountType())) {
+                matchingIds.add(acct.getId());
+            }
+        }
+
+        return Collections.unmodifiableCollection(matchingIds);
+    }
+
+    /**
+     * Get the IDs of the accounts that match the specified account types.
+     *
+     * @param accts the collection of accounts to filter.
+     * @param filterClasses the account types to filter by.
+     * @return an unmodifiable collection of account IDs that match the specified types.
+     */
+    private static Collection<Integer> getAccountsWithClass(
+            Collection<MnyAccount> accts, Collection<FilterAccountClass> filterClasses) {
+
+        validState(!filterClasses.isEmpty(), "Filter classes must not be empty.");
+
+        Set<MnyAccountType.Classification> mnyClassificationsSet = EnumSet.noneOf(MnyAccountType.Classification.class);
+
+        for (FilterAccountClass cls : filterClasses) {
+            mnyClassificationsSet.add(
+                    switch (cls) {
+                        case ASSET -> MnyAccountType.Classification.ASSET;
+                        case LIABILITY -> MnyAccountType.Classification.LIABILITY;
+                    });
+        }
+
+        Set<Integer> matchingIds = HashSet.newHashSet(accts.size());
+        for (MnyAccount acct : accts) {
+            if (mnyClassificationsSet.contains(acct.getAccountType().getClassification())) {
                 matchingIds.add(acct.getId());
             }
         }

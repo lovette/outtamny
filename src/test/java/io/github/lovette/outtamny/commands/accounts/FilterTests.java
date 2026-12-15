@@ -242,4 +242,32 @@ public class FilterTests extends AccountsCommandTestBase {
         List<String> lines = out.lines().toList();
         assertThat(lines).hasSize(9);
     }
+
+    @Test
+    @DisplayName("accounts --account-class asset")
+    void testFilterAsset() {
+        executeAccountsCommand(OUT_STDOUT, "--account-class", "asset");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(12);
+    }
+
+    @Test
+    @DisplayName("accounts --account-class liability")
+    void testFilterLiability() {
+        executeAccountsCommand(OUT_STDOUT, "--account-classification", "liability");
+
+        assertThat(stderr()).isEmpty();
+
+        String out = stdout();
+        assertThat(out).isNotEmpty();
+
+        List<String> lines = out.lines().toList();
+        assertThat(lines).hasSize(5);
+    }
 }

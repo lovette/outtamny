@@ -189,6 +189,7 @@ Filters control which transactions or accounts are included in the output.
 | `--acct`, `--account=name[,name...]` | Limit output to given account name or id. Can be specified multiple times. Prefix with `!` to exclude accounts. |
 | `--account-status=status`            | Filter accounts by status. Valid values: `all`, `open`, `closed`.  Default: `open` |
 | `--account-type=type[,type...]`      | Filter accounts by type. Valid values: `asset`, `bank`, `cash`, `creditcard`, `investment`, `liability`, `loan`, `sweep`. Can be specified multiple times. Prefix with `!` to exclude accounts. |
+| `--account-classification=class[,class...]`  | Filter accounts by account type classification. Valid values: `asset`, `liability`. |
 | `--from`, `--since=datespec`         | Filter transactions from this date (inclusive). Format: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`. |
 | `--to`, `--until=datespec`           | Filter transactions up to this date (inclusive). Format: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`. |
 | `--in`, `--date=datespec`            | Filter transactions on this date or period. Format: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`. |
