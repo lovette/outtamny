@@ -261,7 +261,7 @@ The following options are available to the `accounts` command in addition to the
 | Option | Description |
 |--------|-------------|
 | `-f`, `--format=format` | Output format. Valid values: `plain`, `csv`, `json`, `jsonl`. |
-| `--rollup=scheme`       | Aggregation rollup scheme. Valid values: `none`, `sweep`, `type`, `net`. Default: `sweep` |
+| `--rollup=scheme`       | Aggregation rollup scheme. Valid values: `none`, `sweep`, `type`, `class`, `net`. Default: `sweep` |
 | `--[no-]totals`         | Include grand total in the output. |
 
 The output of `--help` will show all available options for a given command.
@@ -273,7 +273,8 @@ The `--rollup` option controls how account balances are aggregated in the output
 * `none` - No aggregation, show individual account balances.
 * `sweep` - Aggregate investment account balance with its related cash sweep account.
 * `type` - Aggregate balances by account type.
-* `net` - Two aggregate balances: assets and liabilities.
+* `class` - Aggregate balances by account classification (assets and liabilities).
+* `net` - A single aggregate balances, assets minus liabilities.
 
 ## `categories` command
 

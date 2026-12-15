@@ -72,6 +72,7 @@ public class AccountsCommand extends SubcommandBase
         NONE,
         SWEEP,
         TYPE,
+        CLASS,
         NET,
     }
 
@@ -298,10 +299,15 @@ public class AccountsCommand extends SubcommandBase
                 opts.removeDefaultField(MnyAccount.FIELD_STATUS_SZ);
                 opts.removeDefaultField(MnyAccount.FIELD_ACCT_CLASS_SZ);
                 break;
-            case NET:
+            case CLASS:
                 opts.removeDefaultField(MnyAccount.FIELD_NAME_SZ);
                 opts.removeDefaultField(MnyAccount.FIELD_ACCT_TYPE_SZ);
                 opts.removeDefaultField(MnyAccount.FIELD_STATUS_SZ);
+                break;
+            case NET:
+                opts.removeDefaultField(MnyAccount.FIELD_ACCT_TYPE_SZ);
+                opts.removeDefaultField(MnyAccount.FIELD_STATUS_SZ);
+                opts.removeDefaultField(MnyAccount.FIELD_ACCT_CLASS_SZ);
                 break;
         }
 
@@ -411,7 +417,8 @@ public class AccountsCommand extends SubcommandBase
         return switch (rollupBy) {
             case SWEEP -> rollupLedgersBySweep(ledgersByAcct);
             case TYPE -> rollupLedgersByType(ledgersByAcct.values());
-            case NET -> rollupLedgersByClassification(ledgersByAcct.values());
+            case CLASS -> rollupLedgersByClassification(ledgersByAcct.values());
+            case NET -> rollupLedgersByNet(ledgersByAcct.values());
             case NONE -> Collections.unmodifiableCollection(ledgersByAcct.values());
         };
     }
@@ -506,6 +513,25 @@ public class AccountsCommand extends SubcommandBase
         }
 
         return Collections.unmodifiableCollection(ledgerForType.values());
+    }
+
+    /**
+     * Rolls up the given account ledgers by net.
+     *
+     * @param mnyFile The Money file containing the accounts.
+     * @param ledgers The collection of account ledgers to roll up.
+     * @return A collection of rolled-up account ledgers.
+     */
+    private List<AccountLedger> rollupLedgersByNet(Collection<AccountLedger> ledgers) {
+        AccountLedger netLedger = null;
+
+        for (AccountLedger ledger : ledgers) {
+            ledger = (netLedger != null) ? netLedger.merge(ledger) : ledger;
+            ledger.setName("Net Total");
+            netLedger = ledger;
+        }
+
+        return Collections.singletonList(netLedger);
     }
 
     /**

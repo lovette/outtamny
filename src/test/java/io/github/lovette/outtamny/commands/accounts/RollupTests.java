@@ -19,7 +19,8 @@ public class RollupTests extends AccountsCommandTestBase {
         "none, 23",
         "sweep, 16",
         "type, 6",
-        "net, 3",
+        "class, 3",
+        "net, 2",
     })
     void testRollupMethod(String rollup, int expectedLines) {
         if (rollup == null || rollup.isEmpty()) {
@@ -45,6 +46,7 @@ public class RollupTests extends AccountsCommandTestBase {
         "bank, none, 3",
         "bank, sweep, 3",
         "bank, type, 2",
+        "bank, class, 2",
         "bank, net, 2",
         "sweep, none, 8",
         "sweep, sweep, 8",
